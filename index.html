@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AURUM — Premium AI Tools Suite</title>
+<meta name="description" content="AURUM — an elegant suite of premium client-side AI and creative tools: image generation, background removal, upscaling, QR, palettes and more." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0b0e'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='17' fill='%23d4b483' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   AURUM — Design tokens
+   ============================================================ */
+:root{
+  --bg:#08080a;
+  --bg-soft:#0d0d10;
+  --panel:rgba(255,255,255,.038);
+  --panel-2:rgba(255,255,255,.062);
+  --panel-solid:#121216;
+  --border:rgba(255,255,255,.085);
+  --border-soft:rgba(255,255,255,.055);
+  --gold:#d4b483;
+  --gold-bright:#f0dcb8;
+  --gold-deep:#a9895a;
+  --text:#ece8e1;
+  --text-dim:#a8a5ad;
+  --text-mute:#76737d;
+  --ok:#7fbf9a;
+  --err:#e08585;
+  --warn:#e2b878;
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 24px 60px -20px rgba(0,0,0,.85), 0 2px 8px rgba(0,0,0,.4);
+  --glow:0 0 0 1px rgba(212,180,131,.28), 0 18px 50px -18px rgba(212,180,131,.22);
+  --sidebar-w:272px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --font-display:"Playfair Display",Georgia,serif;
+  --font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);
+  font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+/* ambient light + film grain */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 620px at 12% -8%, rgba(212,180,131,.13), transparent 60%),
+    radial-gradient(760px 560px at 92% 4%, rgba(140,120,180,.10), transparent 62%),
+    radial-gradient(1000px 700px at 50% 110%, rgba(212,180,131,.06), transparent 60%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:500;letter-spacing:.01em;margin:0;line-height:1.18}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+::selection{background:rgba(212,180,131,.28)}
+/* scrollbars */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:rgba(212,180,131,.35);background-clip:content-box}
+
+/* ============================================================ Layout */
+.skip{position:absolute;left:-999px;top:8px;z-index:200;background:var(--gold);color:#111;padding:10px 16px;border-radius:8px;font-weight:600}
+.skip:focus{left:12px}
+.shell{position:relative;z-index:1;display:flex;min-height:100vh}
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);z-index:60;
+  padding:22px 18px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+  background:linear-gradient(180deg,rgba(16,16,20,.94),rgba(9,9,12,.96));
+  border-right:1px solid var(--border-soft);backdrop-filter:blur(22px) saturate(140%);
+  transition:transform .42s var(--ease);
+}
+.scrim{position:fixed;inset:0;z-index:55;background:rgba(4,4,6,.66);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:.35s var(--ease)}
+.scrim.open{opacity:1;visibility:visible}
+.main{flex:1;min-width:0;margin-left:var(--sidebar-w);display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:8px 10px 18px;border-bottom:1px solid var(--border-soft);margin-bottom:14px}
+.brand-mark{
+  width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;
+  font-family:var(--font-display);font-size:20px;color:#16130d;
+  background:linear-gradient(145deg,var(--gold-bright),var(--gold) 45%,#8f7245);
+  box-shadow:0 6px 18px -6px rgba(212,180,131,.7), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.brand-name{font-family:var(--font-display);font-size:19px;letter-spacing:.14em;text-transform:uppercase}
+.brand-sub{font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);opacity:.75}
+.nav-label{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--text-mute);padding:16px 12px 7px}
+.nav-link{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;
+  color:var(--text-dim);font-size:14px;font-weight:450;position:relative;
+  transition:color .25s,background .25s,transform .25s var(--ease);
+}
+.nav-link svg{width:17px;height:17px;flex:none;opacity:.75;transition:.25s}
+.nav-link:hover{color:var(--text);background:var(--panel);transform:translateX(2px)}
+.nav-link:hover svg{opacity:1;color:var(--gold)}
+.nav-link.active{color:var(--text);background:linear-gradient(90deg,rgba(212,180,131,.16),rgba(212,180,131,.03))}
+.nav-link.active svg{color:var(--gold);opacity:1}
+.nav-link.active::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:2px;border-radius:2px;background:linear-gradient(180deg,transparent,var(--gold),transparent)}
+.sidebar-foot{margin-top:auto;padding:14px 12px 4px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--text-mute);line-height:1.7}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:7px;box-shadow:0 0 8px var(--ok);animation:pulse 2.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ============================================================ Header (mobile) */
+.topbar{
+  position:sticky;top:0;z-index:50;display:none;align-items:center;gap:12px;
+  padding:12px 16px;background:rgba(8,8,10,.82);backdrop-filter:blur(18px) saturate(150%);
+  border-bottom:1px solid var(--border-soft);
+}
+.burger{width:40px;height:40px;border-radius:11px;border:1px solid var(--border);background:var(--panel);display:grid;place-items:center;cursor:pointer}
+.burger span{display:block;width:16px;height:1.5px;background:var(--gold);border-radius:2px;box-shadow:0 -5px 0 var(--gold),0 5px 0 var(--gold);transition:.3s var(--ease)}
+
+/* ============================================================ Pages */
+.page-wrap{flex:1;padding:52px clamp(18px,4.5vw,64px) 40px;max-width:1180px;width:100%;margin:0 auto}
+.page{display:none}
+.page.active{display:block;animation:pageIn .55s var(--ease) both}
+@keyframes pageIn{from{opacity:0;transform:translateY(16px) scale(.995);filter:blur(3px)}to{opacity:1;transform:none;filter:blur(0)}}
+.eyebrow{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+.page-head{margin-bottom:30px;max-width:720px}
+.page-head h1{font-size:clamp(30px,4.4vw,44px)}
+.page-head .desc{color:var(--text-dim);margin-top:12px;font-size:15px;max-width:62ch}
+.gold-text{background:linear-gradient(100deg,#fff6e6,var(--gold-bright) 30%,var(--gold) 62%,#8f7245);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.italic{font-style:italic}
+
+/* ============================================================ Cards / panels */
+.card{
+  background:linear-gradient(160deg,var(--panel-2),var(--panel));
+  border:1px solid var(--border);border-radius:var(--radius);padding:24px;
+  backdrop-filter:blur(14px) saturate(130%);box-shadow:var(--shadow);
+  transition:border-color .3s,transform .4s var(--ease),box-shadow .4s;
+}
+.card.hoverable:hover{border-color:rgba(212,180,131,.3);transform:translateY(-4px);box-shadow:var(--shadow),var(--glow)}
+.grid{display:grid;gap:20px}
+.tool-grid{grid-template-columns:repeat(auto-fill,minmax(272px,1fr))}
+.tool-card{display:flex;flex-direction:column;gap:12px;cursor:pointer;position:relative;overflow:hidden}
+.tool-card::after{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at var(--mx,50%) var(--my,0%),rgba(212,180,131,.10),transparent 70%);opacity:0;transition:opacity .4s}
+.tool-card:hover::after{opacity:1}
+.tool-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:var(--gold);background:linear-gradient(150deg,rgba(212,180,131,.18),rgba(212,180,131,.05));border:1px solid rgba(212,180,131,.22)}
+.tool-icon svg{width:21px;height:21px}
+.tool-card h3{font-size:20px}
+.tool-card p{color:var(--text-mute);font-size:13.5px;line-height:1.6}
+.tag{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);opacity:.8}
+.tool-go{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);opacity:.7;transition:.3s}
+.tool-card:hover .tool-go{opacity:1;gap:13px}
+
+/* ============================================================ Hero */
+.hero{padding:30px 0 46px;text-align:center;position:relative}
+.hero h1{font-size:clamp(38px,7vw,72px);letter-spacing:-.015em}
+.hero .lede{color:var(--text-dim);font-size:clamp(14px,1.7vw,17px);max-width:60ch;margin:20px auto 0}
+.hero-rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px 0 0;color:var(--gold)}
+.hero-rule i{display:block;height:1px;width:clamp(40px,10vw,120px);background:linear-gradient(90deg,transparent,var(--gold))}
+.hero-rule i:last-child{background:linear-gradient(270deg,transparent,var(--gold))}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(20px,5vw,64px);margin:38px 0 8px}
+.stat b{display:block;font-family:var(--font-display);font-size:clamp(26px,3.6vw,36px);color:var(--gold-bright)}
+.stat span{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-mute)}
+
+/* ============================================================ Forms */
+label.lbl,.lbl{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);margin-bottom:9px}
+.field{margin-bottom:18px}
+.input,.textarea,select.input{
+  width:100%;background:rgba(0,0,0,.34);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:13px 15px;color:var(--text);transition:border-color .25s,box-shadow .25s,background .25s;
+}
+.textarea{min-height:118px;resize:vertical;line-height:1.65;font-size:14.5px}
+.input::placeholder,.textarea::placeholder{color:var(--text-mute)}
+.input:focus,.textarea:focus{outline:none;border-color:rgba(212,180,131,.55);box-shadow:0 0 0 4px rgba(212,180,131,.10);background:rgba(0,0,0,.5)}
+select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5l4-4' stroke='%23a8a5ad' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center;padding-right:38px;cursor:pointer}
+select.input option{background:#141418;color:var(--text)}
+.row{display:grid;gap:16px}
+.row.c2{grid-template-columns:1fr 1fr}
+.row.c3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:640px){.row.c2,.row.c3{grid-template-columns:1fr}}
+.hint{font-size:12px;color:var(--text-mute);margin-top:8px}
+.mono{font-family:var(--font-mono);font-size:13px}
+
+/* buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+  padding:12px 20px;border-radius:11px;border:1px solid var(--border);
+  background:var(--panel-2);color:var(--text);font-size:13px;font-weight:500;letter-spacing:.03em;
+  transition:transform .22s var(--ease),background .25s,border-color .25s,box-shadow .25s,opacity .2s;
+  white-space:nowrap;-webkit-tap-highlight-color:transparent;
+}
+.btn svg{width:15px;height:15px}
+.btn:hover:not(:disabled){border-color:rgba(212,180,131,.42);background:rgba(212,180,131,.09);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(0) scale(.985)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn-primary{
+  background:linear-gradient(140deg,var(--gold-bright),var(--gold) 55%,#9d7f52);color:#151109;font-weight:600;
+  border-color:transparent;box-shadow:0 14px 34px -14px rgba(212,180,131,.65),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.btn-primary:hover:not(:disabled){background:linear-gradient(140deg,#fff8ea,var(--gold-bright) 50%,var(--gold));box-shadow:0 18px 42px -14px rgba(212,180,131,.8)}
+.btn-ghost{background:transparent}
+.btn-block{width:100%}
+.btn-sm{padding:9px 14px;font-size:12px;border-radius:9px}
+.btn-group{display:flex;flex-wrap:wrap;gap:11px}
+
+/* segmented / chips */
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:9px 14px;border-radius:99px;border:1px solid var(--border);background:rgba(0,0,0,.28);
+  font-size:12.5px;color:var(--text-dim);cursor:pointer;transition:.25s var(--ease);
+}
+.chip:hover{color:var(--text);border-color:rgba(212,180,131,.4)}
+.chip.on{color:#171207;background:linear-gradient(140deg,var(--gold-bright),var(--gold));border-color:transparent;font-weight:600}
+.chip.on2{color:var(--gold-bright);background:rgba(212,180,131,.14);border-color:rgba(212,180,131,.4)}
+
+/* range */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--gold) var(--p,50%),rgba(255,255,255,.12) var(--p,50%));outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:linear-gradient(145deg,#fff8ea,var(--gold));border:none;box-shadow:0 3px 12px rgba(0,0,0,.6),0 0 0 1px rgba(212,180,131,.6);transition:transform .2s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.16)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border:none;border-radius:50%;background:var(--gold-bright);box-shadow:0 0 0 1px rgba(212,180,131,.6)}
+input[type=color]{width:100%;height:44px;border:1px solid var(--border);border-radius:11px;background:rgba(0,0,0,.3);cursor:pointer;padding:4px}
+
+/* switch */
+.switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--border-soft);cursor:pointer;user-select:none}
+.switch:last-child{border-bottom:none}
+.switch span:first-child{font-size:13.5px;color:var(--text-dim)}
+.sw{width:42px;height:23px;flex:none;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid var(--border);position:relative;transition:.3s var(--ease)}
+.sw::after{content:"";position:absolute;top:2.5px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text-mute);transition:.3s var(--ease)}
+input:checked+.sw{background:rgba(212,180,131,.28);border-color:rgba(212,180,131,.5)}
+input:checked+.sw::after{left:21px;background:var(--gold-bright);box-shadow:0 0 10px rgba(212,180,131,.6)}
+.visually-hidden{position:absolute;width:1px;height:1px;opacity:0}
+
+/* ============================================================ Result areas */
+.result{margin-top:22px}
+.canvas-frame{
+  position:relative;border-radius:var(--radius-sm);overflow:hidden;background:
+    repeating-conic-gradient(rgba(255,255,255,.028) 0% 25%,transparent 0% 50%) 50%/22px 22px,
+    rgba(0,0,0,.4);
+  border:1px solid var(--border);display:grid;place-items:center;min-height:160px;
+}
+.canvas-frame img,.canvas-frame canvas{max-width:100%;height:auto;display:block;border-radius:inherit}
+.empty{padding:46px 20px;text-align:center;color:var(--text-mute);font-size:13.5px}
+.empty svg{width:34px;height:34px;opacity:.35;margin-bottom:12px}
+
+/* dropzone */
+.drop{
+  border:1.5px dashed rgba(255,255,255,.16);border-radius:var(--radius);padding:38px 22px;text-align:center;
+  cursor:pointer;transition:.3s var(--ease);background:rgba(0,0,0,.22);position:relative;overflow:hidden;
+}
+.drop:hover,.drop.over{border-color:var(--gold);background:rgba(212,180,131,.06)}
+.drop svg{width:34px;height:34px;color:var(--gold);opacity:.8;margin-bottom:12px}
+.drop b{display:block;font-size:15px;font-weight:500;margin-bottom:5px}
+.drop small{color:var(--text-mute);font-size:12px}
+
+/* loader */
+.loader{display:grid;place-items:center;gap:14px;padding:38px 18px;text-align:center}
+.spin{width:34px;height:34px;border-radius:50%;border:2px solid rgba(212,180,131,.18);border-top-color:var(--gold);animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{font-size:12.5px;color:var(--text-dim);letter-spacing:.06em}
+.bar{height:3px;width:min(260px,80%);border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold-deep),var(--gold-bright));transition:width .3s var(--ease)}
+.shimmer{position:relative;overflow:hidden;background:rgba(255,255,255,.05)}
+.shimmer::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(212,180,131,.14) 50%,transparent 80%);animation:sh 1.5s infinite}
+@keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* states */
+.note{display:flex;gap:11px;padding:13px 15px;border-radius:var(--radius-sm);font-size:13px;line-height:1.55;border:1px solid;align-items:flex-start}
+.note svg{width:16px;height:16px;flex:none;margin-top:2px}
+.note.err{color:var(--err);background:rgba(224,133,133,.08);border-color:rgba(224,133,133,.3)}
+.note.ok{color:var(--ok);background:rgba(127,191,154,.08);border-color:rgba(127,191,154,.28)}
+.note.info{color:var(--warn);background:rgba(226,184,120,.07);border-color:rgba(226,184,120,.26)}
+.hidden{display:none!important}
+
+/* ============================================================ Toasts */
+#toasts{position:fixed;z-index:200;bottom:22px;right:22px;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 40px))}
+.toast{
+  display:flex;align-items:center;gap:11px;padding:13px 16px;border-radius:13px;font-size:13.5px;
+  background:rgba(20,20,25,.92);backdrop-filter:blur(18px);border:1px solid var(--border);
+  box-shadow:var(--shadow);animation:toastIn .4s var(--ease) both;
+}
+.toast.out{animation:toastOut .3s var(--ease) both}
+.toast .ic{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center}
+.toast.ok .ic{background:rgba(127,191,154,.16);color:var(--ok)}
+.toast.err .ic{background:rgba(224,133,133,.16);color:var(--err)}
+.toast.info .ic{background:rgba(212,180,131,.16);color:var(--gold)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
+
+/* ============================================================ Tool-specific */
+/* password */
+.pw-out{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:var(--radius-sm);background:rgba(0,0,0,.4);border:1px solid var(--border);font-family:var(--font-mono);font-size:clamp(13px,2.6vw,17px);word-break:break-all;line-height:1.5;min-height:64px}
+.meter{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .45s var(--ease),background .45s}
+.meter-row{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-mute);margin-top:9px}
+.meter-row b{color:var(--gold);font-weight:600;letter-spacing:.14em}
+
+/* palette */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:13px}
+.swatch{border-radius:14px;overflow:hidden;border:1px solid var(--border);background:var(--panel);transition:.35s var(--ease)}
+.swatch:hover{transform:translateY(-4px);border-color:rgba(212,180,131,.4)}
+.swatch .c{height:88px;position:relative}
+.swatch .c button{position:absolute;inset:0;width:100%;background:transparent;border:none;cursor:pointer}
+.swatch .i{padding:10px 11px;font-family:var(--font-mono);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.swatch .i span{color:var(--text-dim)}
+.swatch .i button{background:none;border:none;color:var(--gold);cursor:pointer;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:0;opacity:.75}
+.swatch .i button:hover{opacity:1}
+
+/* text stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:13px}
+.stat-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:15px}
+.stat-box b{display:block;font-family:var(--font-display);font-size:26px;color:var(--gold-bright);line-height:1.1}
+.stat-box span{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-mute)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:24px;padding-bottom:2px}
+.tab{padding:11px 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-mute);font-size:13px;cursor:pointer;transition:.25s;letter-spacing:.02em;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--gold-bright);border-bottom-color:var(--gold)}
+
+/* unit converter */
+.unit-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:end}
+@media(max-width:640px){.unit-grid{grid-template-columns:1fr}.swap-wrap{justify-content:center}}
+.swap{width:46px;height:46px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--gold);display:grid;place-items:center;cursor:pointer;transition:.3s var(--ease)}
+.swap:hover{transform:rotate(180deg);border-color:rgba(212,180,131,.45)}
+.swap svg{width:17px;height:17px}
+.big-out{font-family:var(--font-display);font-size:clamp(24px,4.4vw,40px);color:var(--gold-bright);word-break:break-word;line-height:1.2}
+
+/* markdown */
+.md{line-height:1.75;font-size:15px;color:var(--text-dim);word-wrap:break-word}
+.md h1,.md h2,.md h3,.md h4{font-family:var(--font-display);color:var(--text);margin:1.5em 0 .55em;line-height:1.25}
+.md h1{font-size:1.9em}.md h2{font-size:1.55em}.md h3{font-size:1.28em}.md h4{font-size:1.1em}
+.md h1:first-child,.md h2:first-child,.md p:first-child{margin-top:0}
+.md p{margin:.9em 0}
+.md strong{color:var(--text);font-weight:600}
+.md em{color:var(--gold-bright)}
+.md a{color:var(--gold);border-bottom:1px solid rgba(212,180,131,.35)}
+.md a:hover{border-bottom-color:var(--gold)}
+.md code{font-family:var(--font-mono);font-size:.87em;background:rgba(212,180,131,.1);color:var(--gold-bright);padding:.16em .42em;border-radius:5px}
+.md pre{background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:12px;padding:16px;overflow-x:auto;margin:1.1em 0}
+.md pre code{background:none;padding:0;color:var(--text-dim)}
+.md blockquote{margin:1.1em 0;padding:.5em 1.1em;border-left:2px solid var(--gold);color:var(--text-mute);font-style:italic;background:rgba(212,180,131,.04)}
+.md ul,.md ol{margin:1em 0;padding-left:1.4em}
+.md li{margin:.35em 0}
+.md hr{border:none;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:1.8em 0}
+.md img{max-width:100%;border-radius:12px}
+.md table{width:100%;border-collapse:collapse;margin:1.1em 0;font-size:14px}
+.md th,.md td{border:1px solid var(--border);padding:9px 12px;text-align:left}
+.md th{background:rgba(212,180,131,.07);color:var(--gold-bright);font-weight:500}
+.pane{display:none}.pane.on{display:block;animation:pageIn .4s var(--ease) both}
+
+/* history list */
+.hist{display:flex;flex-direction:column;gap:9px;max-height:330px;overflow-y:auto;padding-right:4px}
+.hist-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid var(--border-soft);transition:.25s}
+.hist-item:hover{border-color:rgba(212,180,131,.3);background:rgba(0,0,0,.42)}
+.hist-item .txt{min-width:0;flex:1}
+.hist-item .s{font-size:13px;color:var(--gold-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-item .l{font-size:11px;color:var(--text-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:none;border:1px solid var(--border);border-radius:8px;width:32px;height:32px;display:grid;place-items:center;cursor:pointer;color:var(--text-dim);transition:.22s;flex:none}
+.icon-btn:hover{color:var(--gold);border-color:rgba(212,180,131,.45)}
+.icon-btn svg{width:14px;height:14px}
+
+/* compare slider */
+.compare{position:relative;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border);user-select:none;touch-action:none;background:rgba(0,0,0,.4)}
+.compare img{display:block;width:100%;height:auto;pointer-events:none}
+.compare .after-wrap{position:absolute;inset:0;overflow:hidden}
+.compare .after-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.compare .handle{position:absolute;top:0;bottom:0;width:2px;background:linear-gradient(180deg,transparent,var(--gold),transparent);left:50%;cursor:ew-resize}
+.compare .handle::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:rgba(10,10,12,.75);backdrop-filter:blur(8px);border:1px solid var(--gold);box-shadow:0 0 20px rgba(212,180,131,.4)}
+.compare .badge{position:absolute;bottom:10px;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;background:rgba(6,6,8,.7);backdrop-filter:blur(8px);border:1px solid var(--border);padding:5px 10px;border-radius:99px;color:var(--text-dim)}
+
+/* qr */
+#qrOut{display:grid;place-items:center}
+#qrCanvas{border-radius:14px;max-width:100%;height:auto;box-shadow:0 18px 40px -18px rgba(0,0,0,.9)}
+
+/* footer */
+.foot{border-top:1px solid var(--border-soft);margin-top:30px;padding:30px clamp(18px,4.5vw,64px);display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center;color:var(--text-mute);font-size:12px}
+.foot .links{display:flex;gap:18px;flex-wrap:wrap}
+.foot a:hover{color:var(--gold)}
+@media(max-width:960px){
+  .sidebar{transform:translateX(-102%);box-shadow:var(--shadow)}
+  .sidebar.open{transform:none}
+  .topbar{display:flex}
+  .main{margin-left:0}
+  .page-wrap{padding-top:34px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;transition-duration:.001s!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ============ Icon sprite ============ -->
+<svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="i-home" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.4 9.6V20.8h13.2V9.6"/></g>
+    <g id="i-wand" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 13.7 7.6 18.1 9.3 13.7 11 12 15.4 10.3 11 5.9 9.3 10.3 7.6z"/><path d="M17.8 15.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></g>
+    <g id="i-link" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 13.8a4.6 4.6 0 0 0 6.6 0l2-2a4.6 4.6 0 0 0-6.6-6.6l-1 1"/><path d="M13.8 10.2a4.6 4.6 0 0 0-6.6 0l-2 2a4.6 4.6 0 0 0 6.6 6.6l1-1"/></g>
+    <g id="i-qr" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="6.6" height="6.6" rx="1.4"/><rect x="14.2" y="3.2" width="6.6" height="6.6" rx="1.4"/><rect x="3.2" y="14.2" width="6.6" height="6.6" rx="1.4"/><path d="M14.2 14.2h3v3h-3zM20.8 17.2v3.6h-3.6"/></g>
+    <g id="i-scissors" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.2 20 19.5M8.3 15.8 20 4.5"/></g>
+    <g id="i-expand" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 4h5.4v5.4"/><path d="M20 4l-6.4 6.4"/><path d="M9.4 20H4v-5.4"/><path d="M4 20l6.4-6.4"/></g>
+    <g id="i-palette" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-1 2-2s-.9-1.7-.9-2.6c0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="8.2" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="10" r="1.1" fill="currentColor" stroke="none"/></g>
+    <g id="i-key" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="10.4" width="16.8" height="9.6" rx="2.2"/><path d="M7.6 10.4V7.6a4.4 4.4 0 0 1 8.8 0v2.8"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor" stroke="none"/></g>
+    <g id="i-type" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.2V4.6h15v2.6"/><path d="M12 4.6v14.8"/><path d="M8.6 19.4h6.8"/></g>
+    <g id="i-ruler" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="8.6" width="18.8" height="6.8" rx="1.8"/><path d="M7 8.6v3.2M11 8.6v3.2M15 8.6v3.2M19 8.6v3.2"/></g>
+    <g id="i-md" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="5.4" width="18.8" height="13.2" rx="2.2"/><path d="M6.4 15v-5.6l2.4 2.6 2.4-2.6V15M17.6 9.4v5.6M17.6 15l-2.2-2.3M17.6 15l2.2-2.3"/></g>
+    <g id="i-copy" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 9V6.2A2.2 2.2 0 0 0 12.8 4H6.2A2.2 2.2 0 0 0 4 6.2v6.6A2.2 2.2 0 0 0 6.2 15H9"/></g>
+    <g id="i-down" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.4 10.6 12 15.2l4.6-4.6"/><path d="M4.5 19.5h15"/></g>
+    <g id="i-refresh" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.4V10h-5.4"/></g>
+    <g id="i-upload" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16.5V5.4M7.4 10 12 5.4 16.6 10"/><path d="M4.5 19.5h15"/></g>
+    <g id="i-check" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.6 9.6 17.6 19.5 6.8"/></g>
+    <g id="i-alert" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.6v5.4M12 16.4h.01"/></g>
+    <g id="i-info" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.4M12 7.8h.01"/></g>
+    <g id="i-arrow" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h14M13 6.4l5.6 5.6L13 17.6"/></g>
+    <g id="i-swap" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5 3.5 8 7 11.5"/><path d="M3.5 8h17"/><path d="M17 12.5 20.5 16 17 19.5"/><path d="M20.5 16h-17"/></g>
+    <g id="i-trash" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7"/></g>
+    <g id="i-code" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7.5 4.5 12 9 16.5M15 7.5 19.5 12 15 16.5"/></g>
+  </defs>
+</svg>
+
+<div class="shell">
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <a class="brand" href="#/" aria-label="AURUM home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>
+        <span class="brand-name">Aurum</span><br>
+        <span class="brand-sub">AI Tools Suite</span>
+      </span>
+    </a>
+    <nav id="nav">
+      <a class="nav-link" href="#/" data-route="home"><svg><use href="#i-home"/></svg>Dashboard</a>
+      <div class="nav-label">Create</div>
+      <a class="nav-link" href="#/text-to-image" data-route="text-to-image"><svg><use href="#i-wand"/></svg>Text to Image</a>
+      <a class="nav-link" href="#/qr-code" data-route="qr-code"><svg><use href="#i-qr"/></svg>QR Studio</a>
+      <a class="nav-link" href="#/shortener" data-route="shortener"><svg><use href="#i-link"/></svg>Link Shortener</a>
+      <div class="nav-label">Vision</div>
+      <a class="nav-link" href="#/background-remover" data-route="background-remover"><svg><use href="#i-scissors"/></svg>Background Remover</a>
+      <a class="nav-link" href="#/upscaler" data-route="upscaler"><svg><use href="#i-expand"/></svg>Image Enhancer</a>
+      <a class="nav-link" href="#/palette" data-route="palette"><svg><use href="#i-palette"/></svg>Palette Extractor</a>
+      <div class="nav-label">Studio</div>
+      <a class="nav-link" href="#/password" data-route="password"><svg><use href="#i-key"/></svg>Password Forge</a>
+      <a class="nav-link" href="#/text-tools" data-route="text-tools"><svg><use href="#i-type"/></svg>Text Tools</a>
+      <a class="nav-link" href="#/unit-converter" data-route="unit-converter"><svg><use href="#i-ruler"/></svg>Unit Converter</a>
+      <a class="nav-link" href="#/markdown" data-route="markdown"><svg><use href="#i-md"/></svg>Markdown Studio</a>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot"></span>11 tools · client-first<br>
+      <span style="opacity:.7">Nothing you upload ever leaves your device unless a tool explicitly calls a public API.</span>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ============ Mobile topbar ============ -->
+    <div class="topbar">
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><span></span></button>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="brand-mark" style="width:32px;height:32px;font-size:17px;border-radius:9px" aria-hidden="true">A</span>
+        <span class="brand-name" style="font-size:15px;letter-spacing:.16em">Aurum</span>
+      </div>
+    </div>
+
+    <main class="page-wrap" id="main">
+
+      <!-- ============================ HOME ============================ -->
+      <section class="page" id="page-home">
+        <div class="hero">
+          <div class="eyebrow" style="justify-content:center"><span>Premium · Private · Effortless</span></div>
+          <h1 class="gold-text">The Aurum Suite</h1>
+          <div class="hero-rule" aria-hidden="true"><i></i><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 5.6L20 9.8l-5.8 2.2L12 17.6 9.8 12 4 9.8 9.8 7.6z"/></svg><i></i></div>
+          <p class="lede">Eleven beautifully crafted tools for creators who care about detail. Generate imagery, refine visuals, forge secure credentials and sculpt text — all in one quietly luxurious workspace.</p>
+          <div class="stats">
+            <div class="stat"><b>11</b><span>Instruments</span></div>
+            <div class="stat"><b>0</b><span>Sign-ups</span></div>
+            <div class="stat"><b>100%</b><span>In-browser</span></div>
+            <div class="stat"><b>∞</b><span>Generations</span></div>
+          </div>
+        </div>
+        <div class="eyebrow">Select an instrument</div>
+        <div class="grid tool-grid" id="homeGrid"></div>
+      </section>
+
+      <!-- ============================ TEXT TO IMAGE ============================ -->
+      <section class="page" id="page-text-to-image">
+        <div class="page-head">
+          <div class="eyebrow">Create</div>
+          <h1>Text <span class="italic gold-text">to</span> Image</h1>
+          <p class="desc">Describe a scene with the precision of an art director. Rendered live through the Pollinations diffusion endpoint — no account, no keys, no watermarks.</p>
+        </div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start" id="ttiLayout">
+          <div class="card">
+            <div class="field">
+              <label class="lbl" for="ttiPrompt">Prompt</label>
+              <textarea class="textarea" id="ttiPrompt" placeholder="A marble sculpture of a hummingbird, gold leaf accents, cinematic rim light, dark studio backdrop, 85mm, ultra detailed">A luminous gold clockwork hummingbird on black velvet, cinematic rim light, ultra detailed, 85mm</textarea>
+              <div class="hint">Tip: subject · medium · lighting · lens · mood.</div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="ttiNeg">Negative prompt <span style="text-transform:none;letter-spacing:0;color:var(--text-mute)">(optional)</span></label>
+              <input class="input" id="ttiNeg" placeholder="blurry, text, watermark, extra limbs, low contrast">
+            </div>
+            <div class="field">
+              <label class="lbl" for="ttiRatio">Aspect ratio</label>
+              <select class="input" id="ttiRatio">
+                <option value="1024x1024">Square — 1:1 · 1024</option>
+                <option value="1216x832">Landscape — 3:2 · 1216×832</option>
+                <option value="1344x768">Wide — 16:9 · 1344×768</option>
+                <option value="832x1216">Portrait — 2:3 · 832×1216</option>
+                <option value="768x1344">Tall — 9:16 · 768×1344</option>
+                <option value="1024x1280">Editorial — 4:5 · 1024×1280</option>
+              </select>
+            </div>
+            <div class="row c2">
+              <div class="field">
+                <label class="lbl" for="ttiModel">Model</label>
+                <select class="input" id="ttiModel">
+                  <option value="flux">Flux — balanced &amp; detailed</option>
+                  <option value="turbo">Turbo — fastest</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lbl" for="ttiSeed">Seed</label>
+                <div style="display:flex;gap:8px">
+                  <input class="input mono" id="ttiSeed" inputmode="numeric" placeholder="random">
+                  <button class="btn btn-sm" id="ttiSeedBtn" title="Randomise seed" aria-label="Randomise seed" style="padding:0 13px"><svg><use href="#i-refresh"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="btn-group" style="margin-top:6px">
+              <button class="btn btn-primary" id="ttiGo"><svg><use href="#i-wand"/></svg>Generate</button>
+              <button class="btn btn-ghost" id="ttiSurprise" type="button">Surprise me</button>
+            </div>
+            <div id="ttiMsg" style="margin-top:16px"></div>
+          </div>
+          <div class="card" style="min-height:340px">
+            <div id="ttiStage">
+              <div class="empty"><svg><use href="#i-wand"/></svg><p>Your composition will appear here.<br>Describe it, then press Generate.</p></div>
+            </div>
+            <div class="btn-group hidden" id="ttiActions" style="margin-top:16px">
+              <button class="btn" id="ttiDown"><svg><use href="#i-down"/></svg>Download</button>
+              <button class="btn" id="ttiCopyPrompt"><svg><use href="#i-copy"/></svg>Copy prompt</button>
+              <button class="btn" id="ttiCopyUrl"><svg><use href="#i-link"/></svg>Copy image URL</button>
+              <button class="btn" id="ttiRegen"><svg><use href="#i-refresh"/></svg>Regenerate</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ BACKGROUND REMOVER ============================ -->
+      <section class="page" id="page-background-remover">
+        <div class="page-head">
+          <div class="eyebrow">Vision</div>
+          <h1>Background <span class="italic gold-text">Remover</span></h1>
+          <p class="desc">Isolate your subject with a one-tap AI matte — or fall back to a fully offline edge-aware cutout. Both export a crisp transparent PNG.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start" id="bgLayout">
+          <div class="card">
+            <div class="drop" id="bgDrop" role="button" tabindex="0" aria-label="Upload an image to remove its background">
+              <svg><use href="#i-upload"/></svg>
+              <b>Drop an image here</b>
+              <small>or click to browse · PNG, JPG, WebP</small>
+              <input type="file" id="bgFile" accept="image/*" class="visually-hidden">
+            </div>
+            <div style="margin-top:20px">
+              <span class="lbl">Engine</span>
+              <div class="seg" id="bgEngine" role="group" aria-label="Cutout engine">
+                <button class="chip on" data-v="ai">AI matte · precise</button>
+                <button class="chip" data-v="fast">Offline · instant</button>
+              </div>
+              <p class="hint" id="bgEngineHint">Downloads a compact neural model once (~40&nbsp;MB), then runs locally on your GPU.</p>
+            </div>
+            <div id="bgTolWrap" class="field hidden" style="margin-top:18px;margin-bottom:0">
+              <label class="lbl" for="bgTol">Edge tolerance · <span id="bgTolVal" class="mono">26</span></label>
+              <input type="range" id="bgTol" min="6" max="70" value="26">
+            </div>
+            <div id="bgMsg" style="margin-top:18px"></div>
+          </div>
+          <div class="card">
+            <div id="bgStage"><div class="empty"><svg><use href="#i-scissors"/></svg><p>Before &amp; after comparison<br>appears once your image is processed.</p></div></div>
+            <div class="btn-group hidden" id="bgActions" style="margin-top:16px">
+              <button class="btn btn-primary" id="bgDown"><svg><use href="#i-down"/></svg>Download PNG</button>
+              <button class="btn" id="bgAgain"><svg><use href="#i-refresh"/></svg>Re-run</button>
+              <button class="btn btn-ghost" id="bgReset">New image</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ UPSCALER ============================ -->
+      <section class="page" id="page-upscaler">
+        <div class="page-head">
+          <div class="eyebrow">Vision</div>
+          <h1>Image <span class="italic gold-text">Enhancer</span></h1>
+          <p class="desc">Progressive multi-pass resampling with an unsharp refinement stage, plus tone, clarity and saturation control. Entirely local — your photo never leaves the browser.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start" id="upLayout">
+          <div class="card">
+            <div class="drop" id="upDrop" role="button" tabindex="0" aria-label="Upload an image to enhance">
+              <svg><use href="#i-upload"/></svg>
+              <b>Drop an image here</b>
+              <small>or click to browse · JPG, PNG, WebP</small>
+              <input type="file" id="upFile" accept="image/*" class="visually-hidden">
+            </div>
+            <div class="row c2" style="margin-top:20px">
+              <div class="field">
+                <label class="lbl" for="upScale">Upscale factor</label>
+                <select class="input" id="upScale">
+                  <option value="2">2× — refined</option>
+                  <option value="4">4× — dramatic</option>
+                  <option value="1">1× — enhance only</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lbl" for="upSharp">Sharpen · <span id="upSharpVal" class="mono">55</span>%</label>
+                <input type="range" id="upSharp" min="0" max="100" value="55">
+              </div>
+            </div>
+            <div class="row c3">
+              <div class="field">
+                <label class="lbl" for="upBright">Brightness</label>
+                <input type="range" id="upBright" min="-40" max="40" value="0">
+              </div>
+              <div class="field">
+                <label class="lbl" for="upContrast">Contrast</label>
+                <input type="range" id="upContrast" min="-40" max="50" value="0">
+              </div>
+              <div class="field">
+                <label class="lbl" for="upSat">Saturation</label>
+                <input type="range" id="upSat" min="-60" max="60" value="6">
+              </div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="upGo" disabled><svg><use href="#i-expand"/></svg>Enhance image</button>
+              <button class="btn btn-ghost" id="upReset">Clear</button>
+            </div>
+            <div id="upMsg" style="margin-top:18px"></div>
+          </div>
+          <div class="card">
+            <div id="upStage"><div class="empty"><svg><use href="#i-expand"/></svg><p>The enhanced result will appear here,<br>with a draggable before / after comparison.</p></div></div>
+            <div class="btn-group hidden" id="upActions" style="margin-top:16px">
+              <button class="btn btn-primary" id="upDown"><svg><use href="#i-down"/></svg>Download</button>
+              <button class="btn" id="upAgain"><svg><use href="#i-refresh"/></svg>Re-render</button>
+            </div>
+            <p class="hint hidden" id="upMeta" style="margin-top:14px"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ PALETTE ============================ -->
+      <section class="page" id="page-palette">
+        <div class="page-head">
+          <div class="eyebrow">Vision</div>
+          <h1>Palette <span class="italic gold-text">Extractor</span></h1>
+          <p class="desc">Distil any photograph into a refined set of dominant colours — quantised, de-duplicated and sorted by presence. Copy hex codes or export as CSS.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start" id="palLayout">
+          <div class="card">
+            <div class="drop" id="palDrop" role="button" tabindex="0" aria-label="Upload an image to extract colours">
+              <svg><use href="#i-upload"/></svg>
+              <b>Drop an image here</b>
+              <small>or click to browse</small>
+              <input type="file" id="palFile" accept="image/*" class="visually-hidden">
+            </div>
+            <div class="field" style="margin-top:20px;margin-bottom:14px">
+              <label class="lbl" for="palCount">Colours · <span id="palCountVal" class="mono">7</span></label>
+              <input type="range" id="palCount" min="3" max="12" value="7">
+            </div>
+            <label class="switch"><span>Skip near-white &amp; near-black</span><input type="checkbox" id="palTrim" class="visually-hidden" checked><span class="sw"></span></label>
+            <label class="switch"><span>Sort by luminance</span><input type="checkbox" id="palSort" class="visually-hidden"><span class="sw"></span></label>
+            <div class="btn-group" style="margin-top:16px">
+              <button class="btn" id="palCopyCss"><svg><use href="#i-copy"/></svg>Copy CSS variables</button>
+            </div>
+            <div id="palMsg" style="margin-top:18px"></div>
+          </div>
+          <div class="card">
+            <div id="palStage"><div class="empty"><svg><use href="#i-palette"/></svg><p>Your palette will bloom here.</p></div></div>
+            <div class="hidden" id="palExtra" style="margin-top:22px">
+              <span class="lbl">Live gradient</span>
+              <div id="palGrad" style="height:76px;border-radius:12px;border:1px solid var(--border)"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ SHORTENER ============================ -->
+      <section class="page" id="page-shortener">
+        <div class="page-head">
+          <div class="eyebrow">Create</div>
+          <h1>Link <span class="italic gold-text">Shortener</span></h1>
+          <p class="desc">Compress unwieldy URLs into elegant, permanent short links via the is.gd public API — with a private local history of everything you have trimmed.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start" id="shLayout">
+          <div class="card">
+            <div class="field">
+              <label class="lbl" for="shUrl">Long URL</label>
+              <input class="input mono" id="shUrl" placeholder="https://example.com/a-remarkably-long-address?with=parameters" inputmode="url">
+            </div>
+            <div class="field">
+              <label class="lbl" for="shAlias">Custom alias <span style="text-transform:none;letter-spacing:0;color:var(--text-mute)">(optional · is.gd only)</span></label>
+              <input class="input mono" id="shAlias" placeholder="e.g. aurum-collection" maxlength="30">
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="shGo"><svg><use href="#i-link"/></svg>Shorten</button>
+              <button class="btn btn-ghost" id="shPaste">Paste from clipboard</button>
+            </div>
+            <div id="shMsg" style="margin-top:18px"></div>
+            <div id="shResult" style="margin-top:18px"></div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+              <span class="lbl" style="margin:0">Recent links</span>
+              <button class="icon-btn" id="shClear" title="Clear history" aria-label="Clear history"><svg><use href="#i-trash"/></svg></button>
+            </div>
+            <div id="shHist"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ QR ============================ -->
+      <section class="page" id="page-qr-code">
+        <div class="page-head">
+          <div class="eyebrow">Create</div>
+          <h1>QR <span class="italic gold-text">Studio</span></h1>
+          <p class="desc">Render immaculate, high-error-correction codes with a fully custom palette. Everything is drawn locally on canvas and exported as print-ready PNG.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start" id="qrLayout">
+          <div class="card">
+            <div class="field">
+              <label class="lbl" for="qrText">Content</label>
+              <textarea class="textarea" id="qrText" style="min-height:96px" placeholder="https://example.com or any text">https://aurum.tools</textarea>
+            </div>
+            <div class="row c2">
+              <div class="field">
+                <label class="lbl" for="qrSize">Export size · <span id="qrSizeVal" class="mono">1024</span>px</label>
+                <input type="range" id="qrSize" min="256" max="2048" step="64" value="1024">
+              </div>
+              <div class="field">
+                <label class="lbl" for="qrEc">Error correction</label>
+                <select class="input" id="qrEc">
+                  <option value="L">L — 7%</option>
+                  <option value="M">M — 15%</option>
+                  <option value="Q">Q — 25%</option>
+                  <option value="H" selected>H — 30% (best)</option>
+                </select>
+              </div>
+            </div>
+            <div class="row c2">
+              <div class="field">
+                <label class="lbl" for="qrFg">Module colour</label>
+                <input type="color" id="qrFg" value="#f0dcb8">
+              </div>
+              <div class="field">
+                <label class="lbl" for="qrBg">Background</label>
+                <input type="color" id="qrBg" value="#0d0d10">
+              </div>
+            </div>
+            <div class="field">
+              <label class="lbl" for="qrQuiet">Quiet zone · <span id="qrQuietVal" class="mono">4</span></label>
+              <input type="range" id="qrQuiet" min="0" max="8" value="4">
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="qrGo"><svg><use href="#i-qr"/></svg>Generate QR</button>
+              <button class="btn" id="qrPreset"><svg><use href="#i-palette"/></svg>Swap palette</button>
+            </div>
+            <div id="qrMsg" style="margin-top:18px"></div>
+          </div>
+          <div class="card">
+            <div class="canvas-frame" style="padding:22px"><div id="qrOut"></div></div>
+            <div class="btn-group hidden" id="qrActions" style="margin-top:16px">
+              <button class="btn btn-primary" id="qrDown"><svg><use href="#i-down"/></svg>Download PNG</button>
+              <button class="btn" id="qrCopy"><svg><use href="#i-copy"/></svg>Copy content</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ PASSWORD ============================ -->
+      <section class="page" id="page-password">
+        <div class="page-head">
+          <div class="eyebrow">Studio</div>
+          <h1>Password <span class="italic gold-text">Forge</span></h1>
+          <p class="desc">Cryptographically secure credentials drawn from <span class="mono">crypto.getRandomValues()</span> with rejection sampling — never pseudo-random, never transmitted.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start" id="pwLayout">
+          <div class="card">
+            <div class="pw-out" id="pwOut" aria-live="polite"></div>
+            <div class="meter" style="margin-top:16px" aria-hidden="true"><i id="pwBar"></i></div>
+            <div class="meter-row"><span>Strength</span><b id="pwLabel">—</b></div>
+            <div class="field" style="margin-top:24px">
+              <label class="lbl" for="pwLen">Length · <span id="pwLenVal" class="mono">20</span></label>
+              <input type="range" id="pwLen" min="6" max="64" value="20">
+            </div>
+            <label class="switch"><span>Uppercase · A–Z</span><input type="checkbox" id="pwUp" class="visually-hidden" checked><span class="sw"></span></label>
+            <label class="switch"><span>Lowercase · a–z</span><input type="checkbox" id="pwLow" class="visually-hidden" checked><span class="sw"></span></label>
+            <label class="switch"><span>Numbers · 0–9</span><input type="checkbox" id="pwNum" class="visually-hidden" checked><span class="sw"></span></label>
+            <label class="switch"><span>Symbols · !@#$%&amp;*</span><input type="checkbox" id="pwSym" class="visually-hidden" checked><span class="sw"></span></label>
+            <label class="switch"><span>Exclude look-alikes · 0O1lI</span><input type="checkbox" id="pwAmb" class="visually-hidden"><span class="sw"></span></label>
+            <div class="btn-group" style="margin-top:20px">
+              <button class="btn btn-primary" id="pwGen"><svg><use href="#i-refresh"/></svg>Generate</button>
+              <button class="btn" id="pwCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+            </div>
+          </div>
+          <div class="card">
+            <span class="lbl">Vault · last 8 generated</span>
+            <div id="pwHist" style="margin-top:4px"></div>
+            <div id="pwEntropy" class="note info hidden" style="margin-top:20px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ TEXT TOOLS ============================ -->
+      <section class="page" id="page-text-tools">
+        <div class="page-head">
+          <div class="eyebrow">Studio</div>
+          <h1>Text <span class="italic gold-text">Tools</span></h1>
+          <p class="desc">Four precision instruments for prose: transform case, audit every character, conjure placeholder copy and cleanse formatting — instantly, offline.</p>
+        </div>
+        <div class="tabs" role="tablist" id="ttTabs">
+          <button class="tab on" role="tab" data-pane="case" aria-selected="true">Case converter</button>
+          <button class="tab" role="tab" data-pane="counter" aria-selected="false">Word counter</button>
+          <button class="tab" role="tab" data-pane="lorem" aria-selected="false">Lorem ipsum</button>
+          <button class="tab" role="tab" data-pane="clean" aria-selected="false">Text cleaner</button>
+        </div>
+
+        <div class="pane on" id="pane-case">
+          <div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start" id="ttcLayout">
+            <div class="card">
+              <label class="lbl" for="ttcIn">Your text</label>
+              <textarea class="textarea" id="ttcIn" style="min-height:220px" placeholder="Type or paste your prose here…">the quiet luxury of well-set typography</textarea>
+            </div>
+            <div class="card">
+              <span class="lbl">Transformations</span>
+              <div class="seg" id="ttcBtns" style="margin-bottom:18px"></div>
+              <label class="lbl" for="ttcOut">Result</label>
+              <textarea class="textarea mono" id="ttcOut" style="min-height:150px" readonly></textarea>
+              <div class="btn-group" style="margin-top:14px">
+                <button class="btn btn-sm" id="ttcCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+                <button class="btn btn-sm btn-ghost" id="ttcApply">Apply to input</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-counter">
+          <div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start" id="ttnLayout">
+            <div class="card">
+              <label class="lbl" for="ttnIn">Text to audit</label>
+              <textarea class="textarea" id="ttnIn" style="min-height:300px" placeholder="Paste an article, caption or manuscript…"></textarea>
+            </div>
+            <div class="card">
+              <span class="lbl">Live metrics</span>
+              <div class="stats-grid" id="ttnStats" style="margin-top:14px"></div>
+              <div id="ttnFreq" style="margin-top:22px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-lorem">
+          <div class="card" style="max-width:100%">
+            <div class="row c3">
+              <div class="field">
+                <label class="lbl" for="loremType">Unit</label>
+                <select class="input" id="loremType">
+                  <option value="p">Paragraphs</option>
+                  <option value="s">Sentences</option>
+                  <option value="w">Words</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lbl" for="loremN">Count</label>
+                <input class="input" type="number" id="loremN" min="1" max="80" value="3">
+              </div>
+              <div class="field">
+                <label class="lbl">Options</label>
+                <label class="switch" style="border:none;padding:6px 0"><span>Classic opening</span><input type="checkbox" id="loremClassic" class="visually-hidden" checked><span class="sw"></span></label>
+              </div>
+            </div>
+            <div class="btn-group" style="margin-bottom:18px">
+              <button class="btn btn-primary" id="loremGo"><svg><use href="#i-type"/></svg>Generate</button>
+              <button class="btn" id="loremCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+            </div>
+            <div id="loremOut" class="md" style="color:var(--text-dim)"></div>
+          </div>
+        </div>
+
+        <div class="pane" id="pane-clean">
+          <div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start" id="ttclLayout">
+            <div class="card">
+              <label class="lbl" for="cleanIn">Messy text</label>
+              <textarea class="textarea" id="cleanIn" style="min-height:260px" placeholder="Paste text riddled with double spaces, stray breaks and HTML…"></textarea>
+            </div>
+            <div class="card">
+              <span class="lbl">Cleaning operations</span>
+              <div id="cleanOpts" style="margin:8px 0 18px"></div>
+              <div class="btn-group" style="margin-bottom:18px">
+                <button class="btn btn-primary" id="cleanGo"><svg><use href="#i-check"/></svg>Clean text</button>
+                <button class="btn" id="cleanCopy"><svg><use href="#i-copy"/></svg>Copy</button>
+              </div>
+              <label class="lbl" for="cleanOut">Result</label>
+              <textarea class="textarea mono" id="cleanOut" style="min-height:150px" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ UNIT CONVERTER ============================ -->
+      <section class="page" id="page-unit-converter">
+        <div class="page-head">
+          <div class="eyebrow">Studio</div>
+          <h1>Unit <span class="italic gold-text">Converter</span></h1>
+          <p class="desc">Ten measurement families with exact conversion factors, converted as you type — including the non-linear elegance of temperature.</p>
+        </div>
+        <div class="card" style="max-width:900px">
+          <div class="seg" id="ucCats" style="margin-bottom:26px"></div>
+          <div class="unit-grid">
+            <div>
+              <label class="lbl" for="ucFrom">From</label>
+              <select class="input" id="ucFrom" style="margin-bottom:12px"></select>
+              <input class="input mono" id="ucVal" value="1" inputmode="decimal" aria-label="Value to convert">
+            </div>
+            <button class="swap" id="ucSwap" title="Swap units" aria-label="Swap units"><svg><use href="#i-swap"/></svg></button>
+            <div>
+              <label class="lbl" for="ucTo">To</label>
+              <select class="input" id="ucTo" style="margin-bottom:12px"></select>
+              <div class="big-out" id="ucOut" aria-live="polite">—</div>
+            </div>
+          </div>
+          <div id="ucMsg" style="margin-top:20px"></div>
+          <div id="ucTable" class="hidden" style="margin-top:26px"></div>
+        </div>
+      </section>
+
+      <!-- ============================ MARKDOWN ============================ -->
+      <section class="page" id="page-markdown">
+        <div class="page-head">
+          <div class="eyebrow">Studio</div>
+          <h1>Markdown <span class="italic gold-text">Studio</span></h1>
+          <p class="desc">A live, dependency-free Markdown renderer with an elegant preview. Write on the left, admire on the right, export polished HTML when you are done.</p>
+        </div>
+        <div class="btn-group" style="margin-bottom:18px">
+          <button class="btn btn-sm" id="mdSample">Load sample</button>
+          <button class="btn btn-sm" id="mdCopyHtml"><svg><use href="#i-copy"/></svg>Copy HTML</button>
+          <button class="btn btn-sm" id="mdDownHtml"><svg><use href="#i-down"/></svg>Download HTML</button>
+          <button class="btn btn-sm btn-ghost" id="mdClear">Clear</button>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start" id="mdLayout">
+          <div class="card" style="padding:14px">
+            <label class="lbl" for="mdIn" style="padding:6px 10px 0">Markdown</label>
+            <textarea class="textarea mono" id="mdIn" style="min-height:60vh;border:none;background:transparent;box-shadow:none;padding:10px" spellcheck="false"></textarea>
+          </div>
+          <div class="card md" id="mdOut" style="min-height:60vh"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="foot">
+      <div>© <span id="yr"></span> Aurum Suite — crafted for those who notice the details.</div>
+      <div class="links">
+        <a href="#/">Dashboard</a>
+        <a href="#/text-to-image">Image</a>
+        <a href="#/qr-code">QR</a>
+        <a href="#/markdown">Markdown</a>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script>
+/* ============================================================================
+   AURUM — Premium AI Tools Suite
+   Single-file SPA. Vanilla JS. Hash router + 11 tools.
+   ========================================================================== */
+'use strict';
+
+/* ---------------------------------------------------------------- utilities */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, props = {}, html = '') => {
+  const n = document.createElement(tag);
+  Object.assign(n, props);
+  if (html) n.innerHTML = html;
+  return n;
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = n => new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(n);
+
+/* store — namespaced localStorage with graceful failure */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('aurum:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('aurum:' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('aurum:' + k); } catch {} }
+};
+
+/* clipboard */
+async function copy(text, label = 'Copied to clipboard') {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('ok', label);
+  } catch {
+    const ta = el('textarea', { value: text, style: 'position:fixed;opacity:0' });
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand && document.execCommand('copy');
+    ta.remove();
+    ok ? toast('ok', label) : toast('err', 'Copy failed — select the text manually');
+  }
+}
+
+/* toast */
+const TOAST_ICON = {
+  ok: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4.5 12.6 9.6 17.6 19.5 6.8"/></svg>',
+  err: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  info: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7.5v9M12 5h.01"/></svg>'
+};
+function toast(type, msg, ms = 3200) {
+  const t = el('div', { class: 'toast ' + type }, `<span class="ic">${TOAST_ICON[type] || TOAST_ICON.info}</span><span>${esc(msg)}</span>`);
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, ms);
+}
+
+/* inline notes */
+const NOTE_ICON = { err: 'i-alert', ok: 'i-check', info: 'i-info' };
+function note(target, type, msg) {
+  const n = $(target);
+  if (!n) return;
+  n.innerHTML = type ? `<div class="note ${type}"><svg><use href="#${NOTE_ICON[type]}"/></svg><div>${msg}</div></div>` : '';
+}
+const loaderHTML = (msg = 'Working…') => `<div class="loader"><div class="spin"></div><p>${esc(msg)}</p></div>`;
+
+/* downloads */
+function downloadURL(url, filename) {
+  const a = el('a', { href: url, download: filename });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function downloadRemote(url, filename) {
+  try {
+    const r = await fetch(url, { mode: 'cors' });
+    if (!r.ok) throw new Error(r.status);
+    downloadURL(URL.createObjectURL(await r.blob()), filename);
+  } catch { window.open(url, '_blank', 'noopener'); toast('info', 'Opened in a new tab — long-press to save.'); }
+}
+
+/* images: file -> HTMLImageElement */
+function readImage(file) {
+  return new Promise((res, rej) => {
+    if (!file || !file.type.startsWith('image/')) return rej(new Error('That file is not an image.'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => res({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('The image could not be decoded.')); };
+    img.src = url;
+  });
+}
+const scaleCanvas = (w, h, max) => {
+  const s = Math.min(1, max / Math.max(w, h));
+  return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
+};
+function mkCanvas(w, h) { const c = el('canvas'); c.width = w; c.height = h; return c; }
+
+/* drag & drop wiring */
+function wireDrop(zone, input, onFile) {
+  const open = () => input.click();
+  zone.addEventListener('click', open);
+  zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  input.addEventListener('change', e => { if (e.target.files[0]) onFile(e.target.files[0]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('over'); }));
+  zone.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) onFile(f); });
+}
+/* responsive two-column tool layouts collapse on narrow screens */
+const isNarrow = () => window.innerWidth < 860;
+function layout2col(id, wide = 'minmax(0,1fr) minmax(0,1.1fr)') {
+  const n = $(id); if (!n) return;
+  const apply = () => { n.style.gridTemplateColumns = isNarrow() ? '1fr' : wide; };
+  apply(); window.addEventListener('resize', apply);
+}
+
+/* range slider fill */
+function paintRange(input) {
+  const min = +input.min || 0, max = +input.max || 100;
+  input.style.setProperty('--p', ((+input.value - min) / (max - min) * 100) + '%');
+}
+$$('input[type=range]').forEach(r => { paintRange(r); r.addEventListener('input', () => paintRange(r)); });
+
+/* ================================================================== ROUTER */
+const TOOLS = [
+  { id: 'text-to-image', name: 'Text to Image', desc: 'Describe a scene, render it in seconds with the Pollinations diffusion engine.', icon: 'i-wand', tag: 'AI' },
+  { id: 'background-remover', name: 'Background Remover', desc: 'Neural subject matting and a fully offline fallback. Transparent PNG export.', icon: 'i-scissors', tag: 'AI' },
+  { id: 'upscaler', name: 'Image Enhancer', desc: 'Multi-pass upscaling with unsharp refinement, tone and clarity control.', icon: 'i-expand', tag: 'Local' },
+  { id: 'palette', name: 'Palette Extractor', desc: 'Distil any image into a refined, copyable set of dominant colours.', icon: 'i-palette', tag: 'Local' },
+  { id: 'qr-code', name: 'QR Studio', desc: 'High-correction codes with bespoke colours and print-ready PNG export.', icon: 'i-qr', tag: 'Local' },
+  { id: 'shortener', name: 'Link Shortener', desc: 'Turn unwieldy URLs into elegant short links with a private history.', icon: 'i-link', tag: 'API' },
+  { id: 'password', name: 'Password Forge', desc: 'Cryptographically secure credentials with a live strength analysis.', icon: 'i-key', tag: 'Local' },
+  { id: 'text-tools', name: 'Text Tools', desc: 'Case conversion, character auditing, placeholder copy and deep cleaning.', icon: 'i-type', tag: 'Local' },
+  { id: 'unit-converter', name: 'Unit Converter', desc: 'Ten measurement families, converted instantly with exact factors.', icon: 'i-ruler', tag: 'Local' },
+  { id: 'markdown', name: 'Markdown Studio', desc: 'Live rendering, elegant typography and polished HTML export.', icon: 'i-md', tag: 'Local' }
+];
+
+function buildHome() {
+  const g = $('#homeGrid');
+  g.innerHTML = TOOLS.map(t => `
+    <a class="card hoverable tool-card" href="#/${t.id}" aria-label="Open ${esc(t.name)}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <span class="tool-icon"><svg><use href="#${t.icon}"/></svg></span>
+        <span class="tag">${t.tag}</span>
+      </div>
+      <h3>${esc(t.name)}</h3>
+      <p>${esc(t.desc)}</p>
+      <span class="tool-go">Open <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 12h14M13 6.4l5.6 5.6L13 17.6"/></svg></span>
+    </a>`).join('');
+  g.addEventListener('pointermove', e => {
+    const c = e.target.closest('.tool-card'); if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+    c.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+  });
+}
+
+const VALID = new Set(['home', ...TOOLS.map(t => t.id)]);
+function router() {
+  const id = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
+  const route = VALID.has(id) ? id : 'home';
+  $$('.page').forEach(p => p.classList.remove('active'));
+  const page = $('#page-' + route);
+  if (page) { page.classList.remove('active'); void page.offsetWidth; page.classList.add('active'); }
+  $$('#nav .nav-link').forEach(a => {
+    const on = a.dataset.route === route;
+    a.classList.toggle('active', on);
+    on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
+  const tool = TOOLS.find(t => t.id === route);
+  document.title = (tool ? tool.name + ' · AURUM Suite' : 'AURUM — Premium AI Tools Suite');
+  closeDrawer();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', router);
+
+/* mobile drawer */
+const sidebar = $('#sidebar'), scrim = $('#scrim'), burger = $('#burger');
+function closeDrawer() { sidebar.classList.remove('open'); scrim.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); }
+burger.addEventListener('click', () => {
+  const open = !sidebar.classList.contains('open');
+  sidebar.classList.toggle('open', open); scrim.classList.toggle('open', open);
+  burger.setAttribute('aria-expanded', String(open));
+});
+scrim.addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+/* =====================================================================
+   1 · TEXT TO IMAGE (Pollinations)
+   ===================================================================== */
+(() => {
+  const PROMPTS = [
+    'A velvet armchair in an empty marble hall, single shaft of afternoon light, dust motes, editorial photography',
+    'Liquid gold forming the shape of a swan, black reflective surface, studio lighting, hyper detailed',
+    'An antique brass orrery on a walnut desk, candlelight, chiaroscuro, 50mm macro',
+    'Misty mountain valley at dawn, layers of fog, minimal palette, Ansel Adams style',
+    'A perfume bottle carved from smoked glass, champagne-coloured silk backdrop, luxury product shot',
+    'Abstract poured resin in gold, ivory and charcoal, macro texture, gallery lighting',
+    'Cathedral interior at blue hour, geometric arches, single warm lamp, architectural photography',
+    'A chess piece carved from obsidian on a mirror, dramatic side light, fine art still life'
+  ];
+  const $p = $('#ttiPrompt'), $n = $('#ttiNeg'), $r = $('#ttiRatio'), $m = $('#ttiModel'),
+        $s = $('#ttiSeed'), $stage = $('#ttiStage'), $act = $('#ttiActions');
+  let current = null, busy = false;
+
+  const saved = store.get('tti', {});
+  if (saved.prompt) $p.value = saved.prompt;
+  if (saved.ratio) $r.value = saved.ratio;
+  if (saved.model) $m.value = saved.model;
+
+  const buildURL = () => {
+    const [w, h] = $r.value.split('x');
+    const seed = ($s.value.trim() || Math.floor(Math.random() * 1e6));
+    $s.value = seed;
+    const neg = $n.value.trim();
+    const prompt = $p.value.trim() + (neg ? ` | avoid: ${neg}` : '');
+    return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${h}&seed=${seed}&model=${$m.value}&nologo=true&enhance=true`;
+  };
+
+  function stage(html) { $stage.innerHTML = html; }
+
+  async function generate() {
+    const prompt = $p.value.trim();
+    if (!prompt) { note('#ttiMsg', 'err', 'Please describe the image you would like to create.'); $p.focus(); return; }
+    if (busy) return;
+    busy = true; note('#ttiMsg', '');
+    $act.classList.add('hidden');
+    store.set('tti', { prompt, ratio: $r.value, model: $m.value });
+    stage(`<div class="canvas-frame" style="aspect-ratio:${$r.value.replace('x', '/')}"><div class="loader"><div class="spin"></div><p>Composing your image…</p><div class="bar"><i style="width:70%"></i></div></div></div>`);
+
+    const url = buildURL();
+    const img = new Image();
+    img.decoding = 'async';
+    const timer = setTimeout(() => { img.src = ''; }, 95000);
+
+    const done = ok => {
+      clearTimeout(timer); busy = false;
+      if (!ok) {
+        stage(`<div class="empty"><svg><use href="#i-alert"/></svg><p>The render did not complete.<br>The public endpoint may be busy — try again.</p></div>`);
+        note('#ttiMsg', 'err', 'Generation failed. This free service is rate-limited during peak hours; please retry in a moment or simplify the prompt.');
+        return;
+      }
+      current = { url, prompt, ratio: $r.value };
+      stage(`<div class="canvas-frame" style="animation:pageIn .6s var(--ease) both"><img src="${esc(url)}" alt="${esc(prompt)}" style="width:100%"></div>`);
+      $act.classList.remove('hidden');
+      note('#ttiMsg', 'ok', 'Render complete.');
+      setTimeout(() => note('#ttiMsg', ''), 2600);
+    };
+    img.onload = () => done(true);
+    img.onerror = () => done(false);
+    img.src = url;
+  }
+
+  $('#ttiGo').addEventListener('click', generate);
+  $('#ttiRegen').addEventListener('click', () => { $s.value = ''; generate(); });
+  $('#ttiSeedBtn').addEventListener('click', () => { $s.value = Math.floor(Math.random() * 1e6); });
+  $('#ttiSurprise').addEventListener('click', () => {
+    $p.value = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+    $s.value = ''; generate();
+  });
+  $('#ttiCopyPrompt').addEventListener('click', () => current && copy(current.prompt, 'Prompt copied'));
+  $('#ttiCopyUrl').addEventListener('click', () => current && copy(current.url, 'Image URL copied'));
+  $('#ttiDown').addEventListener('click', () => {
+    if (!current) return;
+    downloadRemote(current.url, `aurum-${current.ratio}-${Date.now()}.jpg`);
+  });
+  ['change', 'blur'].forEach(ev => { $r.addEventListener(ev, () => store.set('tti', { ...store.get('tti', {}), ratio: $r.value })); });
+})();
+
+/* =====================================================================
+   2 · BACKGROUND REMOVER  (AI via @imgly, offline flood-fill fallback)
+   ===================================================================== */
+(() => {
+  const $stage = $('#bgStage'), $file = $('#bgFile'), $drop = $('#bgDrop'),
+        $act = $('#bgActions'), $tol = $('#bgTol'), $tolWrap = $('#bgTolWrap');
+  let src = null, engine = 'ai', busy = false, lastURL = null;
+
+  $tol.addEventListener('input', () => $('#bgTolVal').textContent = $tol.value);
+
+  $('#bgEngine').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    $$('#bgEngine .chip').forEach(c => c.classList.remove('on'));
+    b.classList.add('on'); engine = b.dataset.v;
+    const ai = engine === 'ai';
+    $tolWrap.classList.toggle('hidden', ai);
+    $('#bgEngineHint').textContent = ai
+      ? 'Downloads a compact neural model once (~40 MB), then runs locally on your device.'
+      : 'Instant, offline edge-aware cutout. Ideal for flat or simple backdrops — no download required.';
+  });
+
+  function stage(html) { $stage.innerHTML = html; }
+
+  /* --- offline engine: border-seeded flood fill + feathered alpha --- */
+  function offlineCutout(img, tolerance) {
+    const [w, h] = scaleCanvas(img.naturalWidth, img.naturalHeight, 900);
+    const c = mkCanvas(w, h), ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const id = ctx.getImageData(0, 0, w, h), d = id.data;
+    const N = w * h, mask = new Uint8Array(N); // 1 = background
+    const seeds = [];
+    for (let x = 0; x < w; x += 3) { seeds.push(x, x + (h - 1) * w); }
+    for (let y = 0; y < h; y += 3) { seeds.push(y * w, w - 1 + y * w); }
+    // reference colour = median-ish average of border samples
+    let sr = 0, sg = 0, sb = 0;
+    seeds.forEach(i => { sr += d[i * 4]; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; });
+    sr /= seeds.length; sg /= seeds.length; sb /= seeds.length;
+
+    const queue = new Int32Array(N);
+    let qh = 0, qt = 0;
+    const tol2 = tolerance * tolerance * 3;
+    const push = i => { if (!mask[i]) { mask[i] = 1; queue[qt++] = i; } };
+    seeds.forEach(i => { const p = i * 4, dr = d[p] - sr, dg = d[p + 1] - sg, db = d[p + 2] - sb;
+      if (dr * dr + dg * dg + db * db < tol2) push(i); });
+
+    while (qh < qt) {
+      const i = queue[qh++], p = i * 4, x = i % w, y = (i - x) / w;
+      const test = j => {
+        const q = j * 4;
+        const dr = d[q] - sr, dg = d[q + 1] - sg, db = d[q + 2] - sb;
+        if (mask[j]) return;
+        if (dr * dr + dg * dg + db * db < tol2) push(j);
+      };
+      if (x > 0) test(i - 1);
+      if (x < w - 1) test(i + 1);
+      if (y > 0) test(i - w);
+      if (y < h - 1) test(i + w);
+    }
+    // alpha from mask, feathered
+    const alpha = new Uint8ClampedArray(N);
+    for (let i = 0; i < N; i++) alpha[i] = mask[i] ? 0 : 255;
+    const feather = (srcArr, passes) => {
+      let a = srcArr;
+      for (let k = 0; k < passes; k++) {
+        const b = new Uint8ClampedArray(N);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          let s = 0, n = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            s += a[ny * w + nx]; n++;
+          }
+          b[i] = s / n;
+        }
+        a = b;
+      }
+      return a;
+    };
+    const soft = feather(alpha, 2);
+    const out = new ImageData(w, h);
+    for (let i = 0; i < N; i++) {
+      const p = i * 4;
+      out.data[p] = d[p]; out.data[p + 1] = d[p + 1]; out.data[p + 2] = d[p + 2];
+      out.data[p + 3] = soft[i];
+    }
+    // compose at full resolution
+    const small = mkCanvas(w, h);
+    small.getContext('2d').putImageData(out, 0, 0);
+    const full = mkCanvas(img.naturalWidth, img.naturalHeight);
+    const fc = full.getContext('2d');
+    fc.imageSmoothingQuality = 'high';
+    fc.drawImage(img, 0, 0);
+    fc.globalCompositeOperation = 'destination-in';
+    fc.drawImage(small, 0, 0, full.width, full.height);
+    return full;
+  }
+
+  /* --- AI engine --- */
+  let imgly = null;
+  async function aiCutout(file, onProgress) {
+    if (!imgly) {
+      onProgress('Fetching neural model…', 8);
+      const mod = await import('https://esm.sh/@imgly/background-removal');
+      imgly = mod;
+    }
+    const blob = await imgly.removeBackground(file, {
+      progress: (key, cur, total) => {
+        const p = total ? Math.round(cur / total * 100) : 0;
+        onProgress(key.includes('fetch') ? 'Downloading model… ' + p + '%' : 'Segmenting subject…', clamp(p, 5, 96));
+      },
+      output: { format: 'image/png', quality: 1 }
+    });
+    onProgress('Compositing…', 98);
+    return blob;
+  }
+
+  async function run(file) {
+    if (busy) return;
+    busy = true;
+    note('#bgMsg', 'info', engine === 'ai' ? 'Loading the segmentation model — the first run takes a moment.' : 'Cutting the subject…');
+    stage(`<div class="loader"><div class="spin"></div><p id="bgProg">Preparing…</p><div class="bar"><i id="bgBar"></i></div></div>`);
+    $act.classList.add('hidden');
+    try {
+      const { img } = await readImage(file);
+      let outCanvas, outBlob;
+      if (engine === 'ai') {
+        const blob = await aiCutout(file, (msg, pct) => {
+          const p = $('#bgProg'), b = $('#bgBar');
+          if (p) p.textContent = msg;
+          if (b) b.style.width = pct + '%';
+        });
+        outBlob = blob;
+        outCanvas = null;
+      } else {
+        await new Promise(r => setTimeout(r, 60));
+        outCanvas = offlineCutout(img, +$tol.value);
+        outBlob = await new Promise(r => outCanvas.toBlob(r, 'image/png'));
+      }
+      if (lastURL) URL.revokeObjectURL(lastURL);
+      lastURL = URL.createObjectURL(outBlob);
+
+      const before = src || URL.createObjectURL(file);
+      src = before;
+      const name = (file.name || 'image').replace(/\.[^.]+$/, '');
+      stage(`
+        <span class="lbl">Drag the divider to compare</span>
+        <div class="compare" id="bgCompare" style="margin-top:10px">
+          <img src="${esc(before)}" alt="Original">
+          <div class="after-wrap" style="width:50%">
+            <img src="${esc(lastURL)}" alt="Background removed" style="width:200%;max-width:none">
+          </div>
+          <div class="handle" role="slider" tabindex="0" aria-label="Comparison position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+          <span class="badge" style="left:10px">Before</span>
+          <span class="badge" style="right:10px">After</span>
+        </div>
+        <p class="hint">${img.naturalWidth}×${img.naturalHeight} px source · ${(outBlob.size / 1024).toFixed(0)} KB transparent PNG</p>`);
+      $act.classList.remove('hidden');
+      $('#bgDown').onclick = () => downloadURL(lastURL, name + '-aurum-cutout.png');
+      wireCompare($('#bgCompare'));
+      note('#bgMsg', 'ok', 'Cutout ready.');
+      setTimeout(() => note('#bgMsg', ''), 2400);
+    } catch (err) {
+      console.error(err);
+      if (engine === 'ai') {
+        note('#bgMsg', 'err', 'The AI model could not be loaded (offline or blocked). Switching to the offline engine…');
+        $$('#bgEngine .chip').forEach(c => c.classList.toggle('on', c.dataset.v === 'fast'));
+        engine = 'fast'; $tolWrap.classList.remove('hidden');
+        setTimeout(() => run(file), 900);
+      } else {
+        stage(`<div class="empty"><svg><use href="#i-alert"/></svg><p>Could not process that image.</p></div>`);
+        note('#bgMsg', 'err', esc(err.message || 'Processing failed.'));
+      }
+    } finally { busy = false; }
+  }
+
+  function wireCompare(root) {
+    if (!root) return;
+    const wrap = root.querySelector('.after-wrap'), handle = root.querySelector('.handle');
+    const set = pct => {
+      pct = clamp(pct, 0.5, 100);
+      wrap.style.width = pct + '%';
+      const inner = wrap.querySelector('img');
+      /* the revealed image keeps the full container width so both layers stay pixel-aligned */
+      inner.style.width = (100 / (pct / 100)) + '%';
+      handle.style.left = pct + '%';
+      handle.setAttribute('aria-valuenow', Math.round(pct));
+    };
+    const move = clientX => {
+      const r = root.getBoundingClientRect();
+      set((clientX - r.left) / r.width * 100);
+    };
+    let drag = false;
+    root.addEventListener('pointerdown', e => { drag = true; root.setPointerCapture(e.pointerId); move(e.clientX); });
+    root.addEventListener('pointermove', e => { if (drag) move(e.clientX); });
+    root.addEventListener('pointerup', () => drag = false);
+    root.addEventListener('pointercancel', () => drag = false);
+    handle.addEventListener('keydown', e => {
+      const v = +handle.getAttribute('aria-valuenow');
+      if (e.key === 'ArrowLeft') { set(v - 4); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { set(v + 4); e.preventDefault(); }
+    });
+    set(50);
+  }
+
+  let lastFile = null;
+  const handleFile = f => { lastFile = f; run(f); };
+  wireDrop($drop, $file, handleFile);
+  $('#bgAgain').addEventListener('click', () => { if (lastFile) handleFile(lastFile); });
+  $('#bgReset').addEventListener('click', () => {
+    src = null; stage('<div class="empty"><svg><use href="#i-scissors"/></svg><p>Before &amp; after comparison<br>appears once your image is processed.</p></div>');
+    $act.classList.add('hidden'); note('#bgMsg', '');
+  });
+})();
+
+/* =====================================================================
+   3 · IMAGE ENHANCER / UPSCALER
+   ===================================================================== */
+(() => {
+  const $stage = $('#upStage'), $go = $('#upGo'), $act = $('#upActions');
+  let img = null, outURL = null, outCanvas = null;
+
+  ['upSharp', 'upBright', 'upContrast', 'upSat'].forEach(id => {
+    const r = $('#' + id);
+    r.addEventListener('input', () => {
+      const lbl = $('#' + id + 'Val'); if (lbl) lbl.textContent = r.value;
+    });
+  });
+
+  /* progressive resampling for smoother large-ratio scaling */
+  function resample(source, tw, th) {
+    let cur = source, cw = source.width, ch = source.height;
+    while (cw * 2 < tw) {
+      const c = mkCanvas(cw * 2, ch * 2), x = c.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(cur, 0, 0, cw * 2, ch * 2);
+      cur = c; cw = c.width; ch = c.height;
+    }
+    const out = mkCanvas(tw, th), o = out.getContext('2d');
+    o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+    o.drawImage(cur, 0, 0, tw, th);
+    return out;
+  }
+
+  /* unsharp mask via 3x3 convolution blended with the original */
+  function sharpen(canvas, amount) {
+    if (amount <= 0) return canvas;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const id = ctx.getImageData(0, 0, canvas.width, canvas.height), d = id.data;
+    const w = canvas.width, h = canvas.height;
+    const src = new Uint8ClampedArray(d);
+    const k = amount;                 // 0..1
+    const center = 1 + 4 * k, side = -k;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const p = i + c;
+          d[p] = src[p] * center + (src[p - 4 + c] + src[p + 4 + c] + src[p - w * 4 + c] + src[p + w * 4 + c]) * side;
+        }
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    return canvas;
+  }
+
+  /* tone curve: brightness, contrast, saturation */
+  function tone(canvas, bright, contrast, sat) {
+    if (!bright && !contrast && !sat) return canvas;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const id = ctx.getImageData(0, 0, canvas.width, canvas.height), d = id.data;
+    const b = bright * 2.2, ct = (100 + contrast * 2) / 100, s = 1 + sat / 100;
+    const cm = (1 - ct) * 128;
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i] * ct + cm + b, g = d[i + 1] * ct + cm + b, bl = d[i + 2] * ct + cm + b;
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+      d[i] = lum + (r - lum) * s;
+      d[i + 1] = lum + (g - lum) * s;
+      d[i + 2] = lum + (bl - lum) * s;
+    }
+    ctx.putImageData(id, 0, 0);
+    return canvas;
+  }
+
+  function render() {
+    if (!img) return;
+    const factor = +$('#upScale').value;
+    const MAXPX = 16e6;
+    let tw = Math.round(img.naturalWidth * factor), th = Math.round(img.naturalHeight * factor);
+    if (tw * th > MAXPX) {
+      const s = Math.sqrt(MAXPX / (tw * th));
+      tw = Math.round(tw * s); th = Math.round(th * s);
+      note('#upMsg', 'info', 'Output capped at 16 megapixels to keep the browser responsive.');
+    }
+    note('#upMsg', 'info', 'Rendering at ' + tw + '×' + th + ' px…');
+    $stage.innerHTML = `<div class="loader"><div class="spin"></div><p>Enhancing pixels…</p><div class="bar"><i style="width:55%"></i></div></div>`;
+
+    setTimeout(() => {
+      try {
+        let c = resample(img, tw, th);
+        c = tone(c, +$('#upBright').value, +$('#upContrast').value, +$('#upSat').value);
+        c = sharpen(c, +$('#upSharp').value / 100);
+        outCanvas = c;
+        if (outURL) URL.revokeObjectURL(outURL);
+        c.toBlob(b => {
+          outURL = URL.createObjectURL(b);
+          const before = img.src;
+          $stage.innerHTML = `
+            <span class="lbl">Before / after — drag to compare</span>
+            <div class="compare" id="upCompare" style="margin-top:10px">
+              <img src="${esc(before)}" alt="Original">
+              <div class="after-wrap" style="width:50%">
+                <img src="${esc(outURL)}" alt="Enhanced" style="width:200%;max-width:none">
+              </div>
+              <div class="handle" role="slider" tabindex="0" aria-label="Comparison position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+              <span class="badge" style="left:10px">Original</span>
+              <span class="badge" style="right:10px">Enhanced</span>
+            </div>`;
+          const root = $('#upCompare'), wrap = root.querySelector('.after-wrap'), handle = root.querySelector('.handle');
+          const set = pct => { pct = clamp(pct, 0.5, 100); wrap.style.width = pct + '%';
+            const i2 = wrap.querySelector('img'); i2.style.width = (100 / (pct / 100)) + '%';
+            handle.style.left = pct + '%'; };
+          let drag = false;
+          const move = cx => set((cx - root.getBoundingClientRect().left) / root.getBoundingClientRect().width * 100);
+          root.addEventListener('pointerdown', e => { drag = true; root.setPointerCapture(e.pointerId); move(e.clientX); });
+          root.addEventListener('pointermove', e => drag && move(e.clientX));
+          root.addEventListener('pointerup', () => drag = false);
+          handle.addEventListener('keydown', e => { const v = +handle.getAttribute('aria-valuenow');
+            if (e.key === 'ArrowLeft') { set(v - 4); e.preventDefault(); }
+            if (e.key === 'ArrowRight') { set(v + 4); e.preventDefault(); } });
+          set(50);
+          $act.classList.remove('hidden');
+          const meta = $('#upMeta'); meta.classList.remove('hidden');
+          meta.textContent = `${img.naturalWidth}×${img.naturalHeight} → ${tw}×${th} px · ${factor}× · ${(b.size / 1024 / 1024).toFixed(2)} MB`;
+          note('#upMsg', 'ok', 'Enhancement complete.');
+          setTimeout(() => note('#upMsg', ''), 2400);
+        }, 'image/png');
+      } catch (err) {
+        console.error(err);
+        $stage.innerHTML = '<div class="empty"><svg><use href="#i-alert"/></svg><p>Processing failed.</p></div>';
+        note('#upMsg', 'err', 'The image is too large for this device. Try a smaller source.');
+      }
+    }, 40);
+  }
+
+  wireDrop($('#upDrop'), $('#upFile'), async file => {
+    try {
+      note('#upMsg', '');
+      const r = await readImage(file);
+      img = r.img;
+      $('#upGo').disabled = false;
+      $stage.innerHTML = `<span class="lbl">Source</span><div class="canvas-frame" style="margin-top:10px;padding:8px"><img src="${esc(r.url)}" alt="Selected image preview"></div>
+        <p class="hint">${img.naturalWidth}×${img.naturalHeight} px · ${(file.size / 1024).toFixed(0)} KB</p>`;
+      $act.classList.add('hidden');
+    } catch (e) { note('#upMsg', 'err', esc(e.message)); }
+  });
+  $go.addEventListener('click', render);
+  $('#upAgain').addEventListener('click', render);
+  $('#upReset').addEventListener('click', () => {
+    img = null; outCanvas = null; $('#upGo').disabled = true;
+    $stage.innerHTML = '<div class="empty"><svg><use href="#i-expand"/></svg><p>The enhanced result will appear here,<br>with a draggable before / after comparison.</p></div>';
+    $act.classList.add('hidden'); $('#upMeta').classList.add('hidden'); note('#upMsg', '');
+  });
+  $('#upDown').addEventListener('click', () => outURL && downloadURL(outURL, 'aurum-enhanced-' + Date.now() + '.png'));
+})();
+
+/* =====================================================================
+   4 · PALETTE EXTRACTOR
+   ===================================================================== */
+(() => {
+  const $stage = $('#palStage');
+  let palette = [], imgURL = null;
+
+  $('#palCount').addEventListener('input', e => { $('#palCountVal').textContent = e.target.value; if (imgURL) extract(); });
+  $('#palTrim').addEventListener('change', () => imgURL && extract());
+  $('#palSort').addEventListener('change', () => imgURL && extract());
+
+  const hex = (r, g, b) => '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  /* perceptual RGB distance between two {r,g,b} clusters */
+  const dist = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+
+  function extract() {
+    const im = new Image();
+    im.onload = () => {
+      const [w, h] = scaleCanvas(im.naturalWidth, im.naturalHeight, 220);
+      const c = mkCanvas(w, h), ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(im, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const buckets = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const L = lum(r, g, b);
+        if ($('#palTrim').checked && (L > 0.94 || L < 0.06)) continue;
+        const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
+        const e = buckets.get(key) || [0, 0, 0, 0];
+        e[0] += r; e[1] += g; e[2] += b; e[3]++;
+        buckets.set(key, e);
+      }
+      let list = [...buckets.values()].map(([r, g, b, n]) => ({ r: r / n, g: g / n, b: b / n, n }))
+        .sort((a, b) => b.n - a.n);
+      // merge perceptually similar clusters, keep the most populous
+      const merged = [];
+      for (const c2 of list) {
+        if (merged.some(m => dist(m, c2) < 46)) continue;
+        merged.push(c2);
+        if (merged.length >= 24) break;
+      }
+      if (!merged.length) merged.push({ r: 128, g: 128, b: 128, n: 1 });
+      let out = merged.slice(0, +$('#palCount').value);
+      if ($('#palSort').checked) out = out.slice().sort((a, b) => lum(b.r, b.g, b.b) - lum(a.r, a.g, a.b));
+      palette = out.map(c2 => ({ hex: hex(c2.r, c2.g, c2.b), rgb: [Math.round(c2.r), Math.round(c2.g), Math.round(c2.b)], share: c2.n }));
+      render();
+    };
+    im.src = imgURL;
+  }
+
+  function render() {
+    const total = palette.reduce((s, c) => s + c.share, 0) || 1;
+    $stage.innerHTML = `
+      <div class="swatches">${palette.map((c, i) => `
+        <div class="swatch">
+          <div class="c" style="background:${c.hex}"><button data-i="${i}" aria-label="Copy ${c.hex}"></button></div>
+          <div class="i"><span>${c.hex}</span><button data-copy="${c.hex}">Copy</button></div>
+        </div>`).join('')}
+      </div>
+      <p class="hint">Share of frame: ${palette.map(c => Math.round(c.share / total * 100) + '%').join(' · ')}</p>`;
+    $$('#palStage [data-copy]').forEach(b => b.addEventListener('click', () => copy(b.dataset.copy, b.dataset.copy + ' copied')));
+    $$('#palStage .c button').forEach(b => b.addEventListener('click', () => copy(palette[+b.dataset.i].hex, 'Colour copied')));
+    $('#palGrad').style.background = `linear-gradient(115deg, ${palette.map(c => c.hex).join(',')})`;
+    $('#palExtra').classList.remove('hidden');
+  }
+
+  wireDrop($('#palDrop'), $('#palFile'), async file => {
+    try {
+      note('#palMsg', '');
+      const r = await readImage(file);
+      imgURL = r.url;
+      $stage.innerHTML = `<div class="canvas-frame" style="margin-bottom:18px;padding:8px"><img src="${esc(r.url)}" alt="Analysed image"></div><div class="loader"><div class="spin"></div><p>Reading the colours…</p></div>`;
+      setTimeout(extract, 120);
+    } catch (e) { note('#palMsg', 'err', esc(e.message)); }
+  });
+  $('#palCopyCss').addEventListener('click', () => {
+    if (!palette.length) return note('#palMsg', 'err', 'Add an image first.');
+    const css = ':root {\n' + palette.map((c, i) => `  --aurum-${(i + 1).toString().padStart(2, '0')}: ${c.hex};`).join('\n') + '\n}';
+    copy(css, 'CSS variables copied');
+  });
+})();
+
+/* =====================================================================
+   5 · LINK SHORTENER (is.gd / v.gd)
+   ===================================================================== */
+(() => {
+  const $url = $('#shUrl'), $alias = $('#shAlias');
+  let hist = store.get('links', []);
+
+  const normalise = v => {
+    v = v.trim();
+    if (!v) return null;
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { new URL(v); return v; } catch { return null; }
+  };
+
+  function renderHist() {
+    const n = $('#shHist');
+    if (!hist.length) { n.innerHTML = '<div class="empty" style="padding:26px 10px"><p>No links yet.<br>Shorten something beautiful.</p></div>'; return; }
+    n.innerHTML = '<div class="hist">' + hist.map((h, i) => `
+      <div class="hist-item">
+        <div class="txt"><div class="s">${esc(h.short.replace('https://', ''))}</div><div class="l">${esc(h.long)}</div></div>
+        <button class="icon-btn" data-c="${i}" title="Copy" aria-label="Copy short link"><svg><use href="#i-copy"/></svg></button>
+        <button class="icon-btn" data-o="${i}" title="Open" aria-label="Open short link"><svg><use href="#i-arrow"/></svg></button>
+      </div>`).join('') + '</div>';
+    $$('#shHist [data-c]').forEach(b => b.addEventListener('click', () => copy(hist[+b.dataset.c].short, 'Short link copied')));
+    $$('#shHist [data-o]').forEach(b => b.addEventListener('click', () => window.open(hist[+b.dataset.o].short, '_blank', 'noopener')));
+  }
+
+  async function shorten() {
+    const long = normalise($url.value);
+    if (!long) { note('#shMsg', 'err', 'Please enter a valid URL, e.g. https://example.com/page.'); $url.focus(); return; }
+    const alias = $alias.value.trim().replace(/[^A-Za-z0-9._-]/g, '');
+    if ($alias.value && alias !== $alias.value.trim()) note('#shMsg', 'info', 'Alias trimmed — only letters, numbers, dots, dashes and underscores are allowed.');
+    $('#shGo').disabled = true;
+    note('#shMsg', 'info', 'Contacting the shortening service…');
+    const base = 'https://is.gd/create.php?format=json&url=' + encodeURIComponent(long) + (alias ? '&shorturl=' + encodeURIComponent(alias) : '');
+    const fallback = 'https://v.gd/create.php?format=json&url=' + encodeURIComponent(long);
+    try {
+      let r = await fetch(base);
+      let j = await r.json();
+      if (!j.shorturl) { r = await fetch(fallback); j = await r.json(); }
+      if (!j.shorturl) throw new Error(j.errormessage || 'The service refused this URL.');
+      note('#shMsg', 'ok', 'Short link created.');
+      $('#shResult').innerHTML = `
+        <div class="card" style="padding:18px;background:rgba(212,180,131,.07);border-color:rgba(212,180,131,.3)">
+          <span class="lbl">Your elegant link</span>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span class="mono" style="font-size:16px;color:var(--gold-bright);word-break:break-all">${esc(j.shorturl)}</span>
+            <button class="btn btn-sm" id="shCopy" style="margin-left:auto"><svg><use href="#i-copy"/></svg>Copy</button>
+          </div>
+          <p class="hint" style="margin-top:10px">from <span style="word-break:break-all">${esc(long)}</span></p>
+        </div>`;
+      $('#shCopy').addEventListener('click', () => copy(j.shorturl, 'Short link copied'));
+      hist = [{ short: j.shorturl, long, at: Date.now() }, ...hist].slice(0, 12);
+      store.set('links', hist); renderHist();
+      copy(j.shorturl, 'Short link copied to clipboard');
+    } catch (e) {
+      note('#shMsg', 'err', esc(e.message || 'Shortening failed.') + ' Some domains and aliases are blocked by the service — try again without a custom alias.');
+    } finally {
+      $('#shGo').disabled = false;
+    }
+  }
+
+  $('#shGo').addEventListener('click', shorten);
+  $url.addEventListener('keydown', e => { if (e.key === 'Enter') shorten(); });
+  $('#shPaste').addEventListener('click', async () => {
+    try { $url.value = (await navigator.clipboard.readText()).trim(); toast('ok', 'Pasted from clipboard'); }
+    catch { toast('err', 'Clipboard access was denied'); }
+  });
+  $('#shClear').addEventListener('click', () => { hist = []; store.del('links'); renderHist(); toast('ok', 'History cleared'); });
+  renderHist();
+})();
+
+/* =====================================================================
+   6 · QR STUDIO
+   ===================================================================== */
+(() => {
+  const $out = $('#qrOut'), $text = $('#qrText');
+  let dataURL = null;
+
+  $('#qrSize').addEventListener('input', e => $('#qrSizeVal').textContent = e.target.value);
+  $('#qrQuiet').addEventListener('input', e => $('#qrQuietVal').textContent = e.target.value);
+
+  const PALETTES = [['#f0dcb8', '#0d0d10'], ['#0d0d10', '#ffffff'], ['#c9a227', '#101014'], ['#e8e2d6', '#2b2118'], ['#7fbf9a', '#0b1210'], ['#ffffff', '#8f1d2c']];
+  let pi = 0;
+  $('#qrPreset').addEventListener('click', () => {
+    pi = (pi + 1) % PALETTES.length;
+    $('#qrFg').value = PALETTES[pi][0]; $('#qrBg').value = PALETTES[pi][1];
+    if ($text.value.trim()) draw();
+  });
+
+  function draw() {
+    const text = $text.value;
+    if (!text.trim()) { note('#qrMsg', 'err', 'Enter some text or a URL to encode.'); $text.focus(); return; }
+    if (typeof qrcode === 'undefined') {
+      note('#qrMsg', 'err', 'The QR library is still loading — please try again in a second.');
+      return;
+    }
+    note('#qrMsg', '');
+    try {
+      const qr = qrcode(0, $('#qrEc').value);
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const size = +$('#qrSize').value, quiet = +$('#qrQuiet').value;
+      const cells = count + quiet * 2;
+      const cell = Math.max(1, Math.floor(size / cells));
+      const dim = cell * cells;
+      const c = mkCanvas(dim, dim), ctx = c.getContext('2d');
+      ctx.fillStyle = $('#qrBg').value; ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = $('#qrFg').value;
+      for (let r = 0; r < count; r++) for (let col = 0; col < count; col++) {
+        if (qr.isDark(r, col)) ctx.fillRect((col + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+      dataURL = c.toDataURL('image/png');
+      $out.innerHTML = `<img id="qrCanvas" src="${dataURL}" alt="QR code for ${esc(text.slice(0, 60))}" style="width:min(100%,320px)">`;
+      $('#qrActions').classList.remove('hidden');
+      note('#qrMsg', 'info', `${count}×${count} modules · ${dim}px rendered · ${(text.length)} characters encoded`);
+    } catch (err) {
+      note('#qrMsg', 'err', 'That content is too long for a single QR code. Shorten the text or lower the error-correction level.');
+    }
+  }
+
+  $('#qrGo').addEventListener('click', draw);
+  $text.addEventListener('input', () => { clearTimeout(draw._t); draw._t = setTimeout(() => $text.value.trim() && draw(), 420); });
+  ['qrSize', 'qrEc', 'qrFg', 'qrBg', 'qrQuiet'].forEach(id => $('#' + id).addEventListener('change', () => $text.value.trim() && draw()));
+  $('#qrDown').addEventListener('click', () => dataURL && downloadURL(dataURL, 'aurum-qr-' + Date.now() + '.png'));
+  $('#qrCopy').addEventListener('click', () => copy($text.value, 'Content copied'));
+  if ($text.value.trim()) setTimeout(draw, 600);
+})();
+
+/* =====================================================================
+   7 · PASSWORD FORGE
+   ===================================================================== */
+(() => {
+  const SETS = { up: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', low: 'abcdefghijklmnopqrstuvwxyz', num: '0123456789', sym: '!@#$%^&*()-_=+[]{};:,.?/' };
+  const AMB = /[0O1lI|`'"~]/g;
+  const $out = $('#pwOut'), $bar = $('#pwBar'), $label = $('#pwLabel'), $len = $('#pwLen');
+  let current = '';
+
+  $len.addEventListener('input', () => { $('#pwLenVal').textContent = $len.value; gen(); });
+
+  /* unbiased random integer via rejection sampling */
+  function randInt(max) {
+    const limit = Math.floor(0xFFFFFFFF / max) * max;
+    const buf = new Uint32Array(1);
+    let v; do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+    return v % max;
+  }
+  function pool() {
+    let p = '';
+    ['up', 'low', 'num', 'sym'].forEach(k => { if ($('#pw' + k[0].toUpperCase() + k.slice(1)).checked) p += SETS[k]; });
+    if ($('#pwAmb').checked) p = p.replace(AMB, '');
+    return p;
+  }
+  function entropyBits(len, size) { return size > 1 ? Math.round(len * Math.log2(size)) : 0; }
+
+  function gen() {
+    const p = pool();
+    if (!p) {
+      $out.textContent = 'Select at least one character set';
+      $out.style.color = 'var(--err)';
+      $bar.style.width = '0%'; $label.textContent = '—';
+      current = ''; return;
+    }
+    const len = +$len.value;
+    let pw = '';
+    for (let i = 0; i < len; i++) pw += p[randInt(p.length)];
+    current = pw;
+    $out.style.color = '';
+    $out.textContent = pw;
+    const bits = entropyBits(len, p.length);
+    const pct = clamp(bits / 128 * 100, 4, 100);
+    $bar.style.width = pct + '%';
+    const level = bits < 40 ? ['Weak', 'var(--err)'] : bits < 66 ? ['Fair', 'var(--warn)'] : bits < 100 ? ['Strong', 'var(--gold)'] : ['Fortress', 'var(--ok)'];
+    $bar.style.background = level[1];
+    $label.textContent = level[0] + ' · ' + bits + ' bits';
+    const e = $('#pwEntropy');
+    e.classList.remove('hidden');
+    e.innerHTML = `<svg><use href="#i-info"/></svg><div>Character pool of <b>${p.length}</b> symbols across <b>${len}</b> positions yields <b>${bits} bits</b> of entropy — about <b>${Math.pow(2, bits).toExponential(2)}</b> possible combinations. Offline brute force at 10¹² guesses/second would need ${bits > 100 ? 'longer than the age of the universe' : (Math.pow(2, bits - 40) / 3.15e7 / 1e6).toFixed(1) + 'M years'}.</div>`;
+  }
+
+  function pushHist() {
+    if (!current) return;
+    const h = store.get('pw', []);
+    h.unshift({ v: current, at: Date.now() });
+    store.set('pw', h.slice(0, 8));
+    renderHist();
+  }
+  function renderHist() {
+    const h = store.get('pw', []);
+    $('#pwHist').innerHTML = h.length ? '<div class="hist">' + h.map(x => `
+      <div class="hist-item"><div class="txt"><div class="s mono" style="color:var(--text)">${esc(x.v)}</div>
+      <div class="l">${new Date(x.at).toLocaleString()}</div></div>
+      <button class="icon-btn" data-c="${esc(x.v)}" aria-label="Copy password"><svg><use href="#i-copy"/></svg></button></div>`).join('') + '</div>'
+      : '<div class="empty" style="padding:22px 8px"><p>Generated credentials appear here.</p></div>';
+    $$('#pwHist [data-c]').forEach(b => b.addEventListener('click', () => copy(b.dataset.c, 'Password copied')));
+  }
+
+  $('#pwGen').addEventListener('click', () => { gen(); pushHist(); });
+  $('#pwCopy').addEventListener('click', () => current ? copy(current, 'Password copied') : toast('err', 'Nothing to copy yet'));
+  ['pwUp', 'pwLow', 'pwNum', 'pwSym', 'pwAmb'].forEach(id => $('#' + id).addEventListener('change', gen));
+  gen(); renderHist();
+})();
+
+/* =====================================================================
+   8 · TEXT TOOLS SUITE
+   ===================================================================== */
+(() => {
+  /* tabs */
+  $$('#ttTabs .tab').forEach(t => t.addEventListener('click', () => {
+    $$('#ttTabs .tab').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); });
+    t.classList.add('on'); t.setAttribute('aria-selected', 'true');
+    $$('#page-text-tools .pane').forEach(p => p.classList.remove('on'));
+    $('#pane-' + t.dataset.pane).classList.add('on');
+    store.set('tt-tab', t.dataset.pane);
+  }));
+  const savedTab = store.get('tt-tab', 'case');
+  const tabBtn = $(`#ttTabs .tab[data-pane="${savedTab}"]`); if (tabBtn) tabBtn.click();
+
+  /* ---- case converter ---- */
+  const words = s => s.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').split(/\s+/).filter(Boolean);
+  const CASES = [
+    ['UPPERCASE', s => s.toUpperCase()],
+    ['lowercase', s => s.toLowerCase()],
+    ['Title Case', s => s.toLowerCase().replace(/\b([a-z])/g, (m, c) => c.toUpperCase())],
+    ['Sentence case', s => s.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, m => m.toUpperCase())],
+    ['camelCase', s => words(s).map((w, i) => i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()).join('')],
+    ['PascalCase', s => words(s).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('')],
+    ['snake_case', s => words(s).join('_').toLowerCase()],
+    ['kebab-case', s => words(s).join('-').toLowerCase()],
+    ['CONSTANT_CASE', s => words(s).join('_').toUpperCase()],
+    ['aLtErNaTiNg', s => [...s].map((c, i) => i % 2 ? c.toUpperCase() : c.toLowerCase()).join('')],
+    ['esreveR', s => [...s].reverse().join('')],
+    ['Trim lines', s => s.split('\n').map(l => l.trim()).join('\n')]
+  ];
+  const $in = $('#ttcIn'), $out = $('#ttcOut');
+  const btns = $('#ttcBtns');
+  CASES.forEach(([name, fn], i) => {
+    const b = el('button', { class: 'chip' + (i === 2 ? ' on' : ''), type: 'button' }, esc(name));
+    b.addEventListener('click', () => {
+      $$('#ttcBtns .chip').forEach(c => c.classList.remove('on')); b.classList.add('on');
+      $out.value = fn($in.value || '');
+      store.set('tt-case', i);
+    });
+    btns.appendChild(b);
+  });
+  const applyCase = () => { const i = store.get('tt-case', 2); const b = $$('#ttcBtns .chip')[i]; if (b) b.click(); };
+  $in.addEventListener('input', applyCase);
+  $('#ttcCopy').addEventListener('click', () => $out.value ? copy($out.value, 'Result copied') : toast('err', 'Nothing to copy'));
+  $('#ttcApply').addEventListener('click', () => { $in.value = $out.value; applyCase(); toast('ok', 'Applied to input'); });
+  applyCase();
+
+  /* ---- counter ---- */
+  const STOP = new Set('the a an and or but of to in on for with at by from as is are was were be been it its this that these those i you he she they we not no so if then than'.split(' '));
+  function count() {
+    const t = $('#ttnIn').value;
+    const w = t.trim() ? t.trim().split(/\s+/).length : 0;
+    const sentences = (t.match(/[^.!?]+[.!?]+/g) || []).length || (t.trim() ? 1 : 0);
+    const paras = t.split(/\n\s*\n+/).filter(p => p.trim()).length;
+    const stats = [
+      ['Words', w], ['Characters', t.length], ['No spaces', t.replace(/\s/g, '').length],
+      ['Sentences', sentences], ['Paragraphs', paras], ['Lines', t ? t.split('\n').length : 0],
+      ['Avg word', w ? (t.replace(/\s/g, '').length / w).toFixed(1) : '0'],
+      ['Read time', w ? Math.max(1, Math.round(w / 220)) + ' min' : '0 min']
+    ];
+    $('#ttnStats').innerHTML = stats.map(([k, v]) => `<div class="stat-box"><b>${v}</b><span>${esc(k)}</span></div>`).join('');
+    const freq = {};
+    (t.toLowerCase().match(/[a-zà-ÿ']{3,}/g) || []).forEach(x => { if (!STOP.has(x)) freq[x] = (freq[x] || 0) + 1; });
+    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    $('#ttnFreq').innerHTML = top.length ? `<span class="lbl">Most frequent words</span>
+      <div class="hist">${top.map(([w2, n]) => `<div class="hist-item"><div class="txt"><div class="s" style="color:var(--text);text-transform:none">${esc(w2)}</div></div><span class="mono" style="color:var(--gold)">${n}</span></div>`).join('')}</div>`
+      : '<p class="hint">Keyword frequency appears once you paste text.</p>';
+  }
+  $('#ttnIn').addEventListener('input', count); count();
+
+  /* ---- lorem ipsum ---- */
+  const WORDS = ('lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum').split(' ');
+  const rand = n => Math.floor(Math.random() * n);
+  const pick = a => a[rand(a.length)];
+  const sentence = () => { const n = 7 + rand(11); const w = Array.from({ length: n }, () => pick(WORDS)); const s = w.join(' '); return s[0].toUpperCase() + s.slice(1) + '.'; };
+  const para = () => Array.from({ length: 3 + rand(3) }, sentence).join(' ');
+  $('#loremGo').addEventListener('click', () => {
+    const type = $('#loremType').value, n = clamp(+$('#loremN').value || 3, 1, 80);
+    let out;
+    if (type === 'w') out = Array.from({ length: n }, () => pick(WORDS)).join(' ');
+    else if (type === 's') out = Array.from({ length: n }, sentence).join(' ');
+    else out = Array.from({ length: n }, para).join('\n\n');
+    if ($('#loremClassic').checked) out = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. ' + out;
+    $('#loremOut').innerHTML = out.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
+    $('#loremOut').dataset.raw = out;
+  });
+  $('#loremCopy').addEventListener('click', () => {
+    const raw = $('#loremOut').dataset.raw;
+    raw ? copy(raw, 'Placeholder copy ready') : toast('err', 'Generate some text first');
+  });
+  $('#loremGo').click();
+
+  /* ---- cleaner ---- */
+  const CLEAN = [
+    ['Collapse spaces', s => s.replace(/[ \t]{2,}/g, ' ')],
+    ['Trim line ends', s => s.split('\n').map(l => l.trim()).join('\n')],
+    ['Remove empty lines', s => s.split('\n').filter(l => l.trim()).join('\n')],
+    ['Join wrapped lines', s => s.replace(/([^\n])\n(?!\n)/g, '$1 ')],
+    ['Strip HTML tags', s => s.replace(/<[^>]*>/g, '')],
+    ['Straighten quotes', s => s.replace(/[\u2018\u2019\u201B]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...').replace(/[\u2013\u2014]/g, '-')],
+    ['Fix punctuation', s => s.replace(/\s+([,.;:!?])/g, '$1').replace(/([,.;:!?])(?=[A-Za-z])/g, '$1 ')],
+    ['Remove emoji', s => s.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, '')],
+    ['Dedupe lines', s => [...new Set(s.split('\n'))].join('\n')],
+    ['Normalise unicode', s => s.normalize('NFKC')]
+  ];
+  const co = $('#cleanOpts');
+  CLEAN.forEach(([name], i) => {
+    const id = 'cl' + i;
+    const wrap = el('label', { class: 'switch' });
+    wrap.innerHTML = `<span>${esc(name)}</span><input type="checkbox" id="${id}" class="visually-hidden" ${i < 4 ? 'checked' : ''}><span class="sw"></span>`;
+    co.appendChild(wrap);
+  });
+  $('#cleanGo').addEventListener('click', () => {
+    let s = $('#cleanIn').value;
+    if (!s.trim()) { toast('err', 'Paste some text to clean first'); $('#cleanIn').focus(); return; }
+    CLEAN.forEach(([name, fn], i) => { if ($('#cl' + i).checked) s = fn(s); });
+    s = s.replace(/ {2,}/g, ' ').trim();
+    $('#cleanOut').value = s;
+    toast('ok', 'Text cleaned — ' + s.length + ' characters');
+  });
+  $('#cleanCopy').addEventListener('click', () => $('#cleanOut').value ? copy($('#cleanOut').value, 'Cleaned text copied') : toast('err', 'Nothing to copy'));
+})();
+
+/* =====================================================================
+   9 · UNIT CONVERTER
+   ===================================================================== */
+(() => {
+  const CATS = {
+    Length: { mm: .001, cm: .01, m: 1, km: 1000, in: .0254, ft: .3048, yd: .9144, mi: 1609.344, 'nmi': 1852, 'µm': 1e-6 },
+    Weight: { mg: 1e-6, g: .001, kg: 1, t: 1000, oz: .028349523125, lb: .45359237, st: 6.35029318 },
+    Temperature: { '°C': 'C', '°F': 'F', 'K': 'K' },
+    Data: { bit: .125, B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776, PB: 1125899906842624 },
+    Area: { 'mm²': 1e-6, 'cm²': 1e-4, 'm²': 1, 'km²': 1e6, ha: 1e4, acre: 4046.8564224, 'ft²': .09290304, 'in²': 6.4516e-4, 'mi²': 2589988.110336 },
+    Volume: { ml: .001, l: 1, 'm³': 1000, tsp: .00492892159375, tbsp: .01478676478125, cup: .2365882365, 'pt': .473176473, 'qt': .946352946, 'gal': 3.785411784 },
+    Speed: { 'm/s': 1, 'km/h': 0.277777778, mph: 0.44704, knot: 0.514444444, 'ft/s': 0.3048 },
+    Time: { ms: .001, s: 1, min: 60, h: 3600, day: 86400, week: 604800, month: 2629800, year: 31557600 },
+    Energy: { J: 1, kJ: 1000, cal: 4.184, kcal: 4184, Wh: 3600, kWh: 3.6e6, BTU: 1055.05585262 },
+    Pressure: { Pa: 1, kPa: 1000, bar: 100000, atm: 101325, psi: 6894.757293168, mmHg: 133.322387415 }
+  };
+  const tempTo = (v, u) => u === 'C' ? v : u === 'F' ? (v - 32) * 5 / 9 : v - 273.15;
+  const tempFrom = (v, u) => u === 'C' ? v : u === 'F' ? v * 9 / 5 + 32 : v + 273.15;
+
+  const $cats = $('#ucCats'), $from = $('#ucFrom'), $to = $('#ucTo'), $val = $('#ucVal'), $out = $('#ucOut');
+  let cat = store.get('uc-cat', 'Length');
+
+  Object.keys(CATS).forEach(k => {
+    const b = el('button', { class: 'chip' + (k === cat ? ' on' : ''), type: 'button' }, esc(k));
+    b.addEventListener('click', () => { cat = k; store.set('uc-cat', k); $$('#ucCats .chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); fill(); });
+    $cats.appendChild(b);
+  });
+
+  function fill() {
+    const units = Object.keys(CATS[cat]);
+    $from.innerHTML = units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    $to.innerHTML = $from.innerHTML;
+    const def = { Length: ['km', 'mi'], Weight: ['kg', 'lb'], Temperature: ['°C', '°F'], Data: ['MB', 'GB'], Area: ['m²', 'ft²'], Volume: ['l', 'gal'], Speed: ['km/h', 'mph'], Time: ['h', 'min'], Energy: ['kcal', 'kJ'], Pressure: ['bar', 'psi'] }[cat];
+    $from.value = def[0]; $to.value = def[1];
+    $val.value = 1;
+    convert();
+  }
+  function convert() {
+    const v = parseFloat($val.value.replace(',', '.'));
+    if (isNaN(v)) { $out.textContent = '—'; $('#ucTable').classList.add('hidden'); return; }
+    if (cat === 'Temperature') {
+      const base = tempTo(v, $from.value);
+      const res = tempFrom(base, $to.value);
+      $out.textContent = fmt(res) + ' ' + $to.value;
+    } else {
+      const f = CATS[cat][$from.value], t = CATS[cat][$to.value];
+      const res = v * f / t;
+      $out.textContent = (Math.abs(res) < 1e-6 || Math.abs(res) > 1e9 ? res.toExponential(6) : fmt(res)) + ' ' + $to.value;
+      const rows = Object.keys(CATS[cat]).filter(u => u !== $from.value).slice(0, 8)
+        .map(u => `<tr><td>${esc(u)}</td><td class="mono" style="color:var(--gold-bright)">${fmt(v * f / CATS[cat][u])}</td></tr>`).join('');
+      $('#ucTable').classList.remove('hidden');
+      $('#ucTable').innerHTML = `<span class="lbl">All ${esc(cat.toLowerCase())} units for ${esc($val.value)} ${esc($from.value)}</span>
+        <table class="md" style="margin-top:12px;width:100%;border-collapse:collapse"><tbody>${rows}</tbody></table>`;
+    }
+  }
+  ['#ucVal', '#ucFrom', '#ucTo'].forEach(s => $(s).addEventListener('input', convert));
+  $to.addEventListener('change', convert); $from.addEventListener('change', convert);
+  $('#ucSwap').addEventListener('click', () => { const a = $from.value; $from.value = $to.value; $to.value = a; convert(); });
+  $val.addEventListener('keydown', e => { if (e.key === 'Enter') convert(); });
+  fill();
+})();
+
+/* =====================================================================
+   10 · MARKDOWN STUDIO
+   ===================================================================== */
+(() => {
+  const $in = $('#mdIn'), $out = $('#mdOut');
+  const inline = s => esc(s)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, '<img src="$2" alt="$1" loading="lazy">')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/(^|[^_])_([^_\n]+)_/g, '$1<em>$2</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    .replace(/ {2}$/gm, '<br>');
+
+  function render(src) {
+    const lines = src.replace(/\r\n?/g, '\n').split('\n');
+    let html = '', i = 0, list = null;
+    const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+    while (i < lines.length) {
+      const L = lines[i];
+      if (/^```/.test(L)) {
+        closeList();
+        const lang = L.slice(3).trim(); let buf = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        html += `<pre><code data-lang="${esc(lang)}">${esc(buf.join('\n'))}</code></pre>`;
+        continue;
+      }
+      if (/^\s*$/.test(L)) { closeList(); i++; continue; }
+      let m;
+      if ((m = L.match(/^(#{1,6})\s+(.*)$/))) { closeList(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; continue; }
+      if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(L)) { closeList(); html += '<hr>'; i++; continue; }
+      if ((m = L.match(/^\s*>\s?(.*)$/))) {
+        closeList(); const buf = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ''));
+        html += `<blockquote>${inline(buf.join(' '))}</blockquote>`; continue;
+      }
+      if ((m = L.match(/^\s*\|(.+)\|\s*$/)) && lines[i + 1] && /^\s*\|?[\s:-|]+\|/.test(lines[i + 1])) {
+        closeList();
+        const head = m[1].split('|').map(c => c.trim());
+        i += 2; const rows = [];
+        while (i < lines.length && /^\s*\|(.+)\|\s*$/.test(lines[i])) rows.push(lines[i++].trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+        html += '<table><thead><tr>' + head.map(h => `<th>${inline(h)}</th>`).join('') + '</tr></thead><tbody>'
+          + rows.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+        continue;
+      }
+      if ((m = L.match(/^\s*[-*+]\s+(.*)$/))) { if (list !== 'ul') { closeList(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(m[1])}</li>`; i++; continue; }
+      if ((m = L.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { closeList(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(m[1])}</li>`; i++; continue; }
+      closeList();
+      const buf = [L]; i++;
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6}\s|```|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|\s*\|)/.test(lines[i])) buf.push(lines[i++]);
+      html += `<p>${inline(buf.join(' '))}</p>`;
+    }
+    closeList();
+    $out.innerHTML = html || '<p class="hint" style="color:var(--text-mute)">Start writing Markdown to see it rendered…</p>';
+  }
+
+  const SAMPLE = `# The Aurum Collection
+
+A quiet demonstration of *elegant* Markdown, rendered entirely in your browser with **zero dependencies**.
+
+> Luxury must be comfortable, otherwise it is not luxury.
+> — Coco Chanel
+
+## What you can write
+
+- Headings, \`inline code\` and **bold** emphasis
+- Tables, blockquotes and horizontal rules
+- [Links to anywhere](https://example.com)
+
+1. Write on the left
+2. Watch the right update
+3. Export polished HTML
+
+\`\`\`js
+const suite = { tools: 11, signups: 0, privacy: 'absolute' };
+console.log('Aurum', suite);
+\`\`\`
+
+| Instrument | Engine | Cost |
+|-----------|--------|------|
+| Text to Image | Pollinations | Free |
+| Background Removal | Local neural net | Free |
+| Palette | Canvas quantiser | Free |
+
+---
+
+Crafted with restraint.`;
+
+  const saved = store.get('md', '');
+  $in.value = saved !== '' ? saved : SAMPLE;
+  let t;
+  $in.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { render($in.value); store.set('md', $in.value); }, 130); });
+  render($in.value);
+  $('#mdSample').addEventListener('click', () => { $in.value = SAMPLE; render(SAMPLE); store.set('md', SAMPLE); });
+  $('#mdClear').addEventListener('click', () => { $in.value = ''; render(''); store.set('md', ''); $in.focus(); });
+  const htmlDoc = () => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Document</title><style>body{max-width:46rem;margin:3rem auto;padding:0 1.25rem;font:16px/1.7 Georgia,serif;color:#1a1a1a}pre{background:#f4f2ee;padding:1rem;overflow:auto;border-radius:8px}code{font-family:ui-monospace,monospace}blockquote{border-left:3px solid #c9a227;margin:1.5rem 0;padding-left:1rem;color:#555;font-style:italic}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:.5rem .75rem;text-align:left}a{color:#8a6d1f}</style></head><body>${$out.innerHTML}</body></html>`;
+  $('#mdCopyHtml').addEventListener('click', () => copy(htmlDoc(), 'HTML copied'));
+  $('#mdDownHtml').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([htmlDoc()], { type: 'text/html' }));
+    downloadURL(url, 'aurum-document.html');
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  });
+})();
+
+/* ===================================================================== boot */
+$('#yr').textContent = new Date().getFullYear();
+buildHome();
+layout2col('#ttiLayout', 'minmax(0,1fr) minmax(0,1.1fr)');
+layout2col('#bgLayout');
+layout2col('#upLayout');
+layout2col('#palLayout');
+layout2col('#shLayout', 'minmax(0,1.15fr) minmax(0,1fr)');
+layout2col('#qrLayout');
+layout2col('#pwLayout');
+layout2col('#ttcLayout', 'minmax(0,1.1fr) minmax(0,1fr)');
+layout2col('#ttnLayout', 'minmax(0,1.1fr) minmax(0,1fr)');
+layout2col('#ttclLayout', 'minmax(0,1.1fr) minmax(0,1fr)');
+layout2col('#mdLayout', 'minmax(0,1fr) minmax(0,1fr)');
+router();
+if (!location.hash) location.replace('#/');
+window.addEventListener('error', e => console.warn('[aurum]', e.message));
+</script>
+</body>
+</html>
